@@ -14,6 +14,12 @@
 BEGIN_SLATE_FUNCTION_BUILD_OPTIMIZATION
 void SWindowMenu::Construct(const FArguments& InArgs)
 {
+	// Initialize conversion manager
+	pConversionManager = MakeUnique<FConversionManager>();
+	pConversionManager->OnProgress.BindRaw(this, &SWindowMenu::pUpdateConversionProgress);
+	pConversionManager->OnComplete.BindRaw(this, &SWindowMenu::pOnConversionComplete);
+	bIsConverting = false;
+
 	if (pDragengineLibrary.IsReady())
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Drag[en]gine Ready"));
@@ -21,34 +27,17 @@ void SWindowMenu::Construct(const FArguments& InArgs)
 	}
 	else
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Drag[en]gine Not Ready: "), *pDragengineLibrary.GetProblem());
+		UE_LOG(LogTemp, Warning, TEXT("Drag[en]gine Not Ready: %s"), *pDragengineLibrary.GetProblem());
 	}
 
 	ChildSlot
 	[
 	    SNew(SVerticalBox)
+
+	    // === Output Directory ===
 	    +SVerticalBox::Slot()
 	    .AutoHeight()
-	    [
-			SNew(SHorizontalBox)
-	        +SHorizontalBox::Slot()
-	        .VAlign(VAlign_Top)
-			.AutoWidth()
-			.Padding(0, 0, 20, 0)
-	        [
-	            SNew(STextBlock)
-	            .Text(FText::FromString("Drag[en]gine:"))
-	        ]
-	        +SHorizontalBox::Slot()
-	        .VAlign(VAlign_Top)
-	        [
-	            SAssignNew(pLabDragengineInfo, STextBlock)
-					.Text(FText::FromString("-"))
-					.IsEnabled(false)
-	        ]
-	    ]
-	    +SVerticalBox::Slot()
-	    .AutoHeight()
+	    .Padding(0, 0, 0, 10)
 	    [
 	        SNew(SHorizontalBox)
 	        +SHorizontalBox::Slot()
@@ -57,7 +46,7 @@ void SWindowMenu::Construct(const FArguments& InArgs)
 			.Padding(0, 0, 10, 0)
 	        [
 	            SNew(STextBlock)
-	            .Text(FText::FromString("Drag[en]gine Project"))
+	            .Text(FText::FromString("Output Directory:"))
 	        ]
 	        +SHorizontalBox::Slot()
 	        .VAlign(VAlign_Top)
@@ -65,7 +54,7 @@ void SWindowMenu::Construct(const FArguments& InArgs)
 	            SNew(SEditableTextBox)
 					.Text(this, &SWindowMenu::GetPathDEProject)
 					.HintText(LOCTEXT("PathDEProjectHint",
-						"Full path to Drag[en]gine Project File"))
+						"Full path to output directory"))
 					.OnTextCommitted(this, &SWindowMenu::SetPathDEProject)
 	        ]
 	        +SHorizontalBox::Slot()
@@ -77,56 +66,182 @@ void SWindowMenu::Construct(const FArguments& InArgs)
 				.OnClicked(this, &SWindowMenu::OnPathDEProjectSelect)
 	        ]
 	    ]
+
+	    // === Convert Button ===
 	    +SVerticalBox::Slot()
 	    .AutoHeight()
+	    .Padding(0, 0, 0, 10)
 	    [
 	        SNew(SHorizontalBox)
 	        +SHorizontalBox::Slot()
 	        .VAlign(VAlign_Top)
 	        [
-	            SNew(STextBlock)
-	            .Text(FText::FromString("Test Button"))
+	            SAssignNew(pButtonConvert, SButton)
+		        .Text(FText::FromString("Convert Project"))
+				.OnClicked(this, &SWindowMenu::OnConvertClicked)
+				.IsEnabled(true)
 	        ]
-	        +SHorizontalBox::Slot()
-	        .VAlign(VAlign_Top)
-	        [
-	            SNew(SButton)
-		        .Text(FText::FromString("Press Me"))
-				.OnClicked(this, &SWindowMenu::OnTestButtonClicked)
-	        ]
+	    ]
+
+	    // === Progress Bar ===
+	    +SVerticalBox::Slot()
+	    .AutoHeight()
+	    .Padding(0, 0, 0, 5)
+	    [
+			SNew(SHorizontalBox)
+			+SHorizontalBox::Slot()
+			.VAlign(VAlign_Center)
+			[
+				SAssignNew(pProgressBar, SProgressBar)
+				.Percent(0.0f)
+			]
 	    ]
 	    +SVerticalBox::Slot()
 	    .AutoHeight()
+	    .Padding(0, 0, 0, 10)
 	    [
-	        SNew(SHorizontalBox)
-	        +SHorizontalBox::Slot()
-	        .VAlign(VAlign_Top)
-	        [
-	            SNew(STextBlock)
-	            .Text(FText::FromString("Test Checkbox"))
-	        ]
-	        + SHorizontalBox::Slot()
-	        .VAlign(VAlign_Top)
-	        [
-	            SNew(SCheckBox)
-					.OnCheckStateChanged(this, &SWindowMenu::OnTestCheckboxStateChanged)
-					.IsChecked(this, &SWindowMenu::IsTestBoxChecked)
-	        ]
+			SAssignNew(pLabProgressText, STextBlock)
+			.Text(FText::FromString("Ready"))
+	    ]
+
+	    // === Conversion Status ===
+	    +SVerticalBox::Slot()
+	    .AutoHeight()
+	    .Padding(0, 0, 0, 5)
+	    [
+			SAssignNew(pLabConversionStatus, STextBlock)
+			.Text(FText::FromString(""))
+	    ]
+
+	    // === Log Output ===
+	    +SVerticalBox::Slot()
+	    .FillHeight(1.0f)
+	    [
+			SNew(SBorder)
+			.BorderBackgroundColor(FLinearColor(0.1f, 0.1f, 0.1f))
+			.Padding(4)
+			[
+				SAssignNew(pLogScrollBox, SScrollBox)
+				.Orientation(Orient_Vertical)
+				+SScrollBox::Slot()
+				[
+					SAssignNew(pLogOutput, STextBlock)
+					.AutoWrapText(true)
+				]
+			]
 	    ]
 	];
-
-	pUpdateInfoDragengine();
 }
 END_SLATE_FUNCTION_BUILD_OPTIMIZATION
 
-void SWindowMenu::OnTestCheckboxStateChanged(ECheckBoxState NewState)
+FReply SWindowMenu::OnConvertClicked()
 {
-	bIsTestBoxChecked = NewState == ECheckBoxState::Checked ? true : false;
+	if (bIsConverting)
+	{
+		return FReply::Handled();
+	}
+
+	FString OutputDir = pPathDEProject.ToString();
+	if (OutputDir.IsEmpty())
+	{
+		UE_LOG(LogTemp, Error, TEXT("No output directory specified"));
+		return FReply::Handled();
+	}
+
+	if (pDragengineLibrary.IsNotReady())
+	{
+		UE_LOG(LogTemp, Error, TEXT("Drag[en]gine library not ready"));
+		return FReply::Handled();
+	}
+
+	// Initialize conversion manager
+	if (!pConversionManager->Initialize(OutputDir, &pDragengineLibrary))
+	{
+		UE_LOG(LogTemp, Error, TEXT("Failed to initialize conversion manager"));
+		return FReply::Handled();
+	}
+
+	bIsConverting = true;
+	pButtonConvert->SetEnabled(false);
+	pLabConversionStatus->SetText(FText::FromString("Converting..."));
+	pLogOutput->SetText(FText::FromString("Starting conversion...\n"));
+
+	// Run conversion synchronously on game thread (required for asset registry access)
+	// UI updates happen via delegates during conversion
+	pConversionManager->ConvertProject();
+
+	return FReply::Handled();
 }
-	 
-ECheckBoxState SWindowMenu::IsTestBoxChecked() const
+
+void SWindowMenu::pUpdateConversionProgress(float Progress, const FString& CurrentTask)
 {
-	return bIsTestBoxChecked ? ECheckBoxState::Checked : ECheckBoxState::Unchecked;
+	pProgressBar->SetPercent(Progress);
+	pLabProgressText->SetText(FText::FromString(CurrentTask));
+
+	// Append to log
+	FString CurrentLog = pLogOutput->GetText().ToString();
+	CurrentLog += FString::Printf(TEXT("[%.0f%%] %s\n"), Progress * 100.0f, *CurrentTask);
+	pLogOutput->SetText(FText::FromString(CurrentLog));
+	
+	// Force UI update - Tick the slate application to process pending draw commands
+	FSlateApplication& SlateApp = FSlateApplication::Get();
+	SlateApp.PumpMessages();
+	SlateApp.Tick();
+	
+	// Scroll to bottom to show latest log entries (after layout update)
+	pLogScrollBox->ScrollToEnd();
+}
+
+void SWindowMenu::pOnConversionComplete(bool bSuccess)
+{
+	// Update UI on game thread
+	bIsConverting = false;
+	pButtonConvert->SetEnabled(true);
+
+	if (bSuccess)
+	{
+		pLabConversionStatus->SetText(FText::FromString("Conversion completed successfully!"));
+		pLabProgressText->SetText(FText::FromString("Done"));
+	}
+	else
+	{
+		pLabConversionStatus->SetText(FText::FromString("Conversion completed with errors. Check the log for details."));
+	}
+
+	// Append final log entries
+	if (pConversionManager.IsValid())
+	{
+		FString CurrentLog = pLogOutput->GetText().ToString();
+		CurrentLog += TEXT("\n=== Conversion Log ===\n");
+
+		for (const FConversionContext::FLogEntry& Entry : pConversionManager->GetContext().GetLogEntries())
+		{
+			FString TypeStr;
+			switch (Entry.Type)
+			{
+			case FConversionContext::ELogEntryType::Info: TypeStr = TEXT("INFO"); break;
+			case FConversionContext::ELogEntryType::Warning: TypeStr = TEXT("WARN"); break;
+			case FConversionContext::ELogEntryType::Error: TypeStr = TEXT("ERROR"); break;
+			case FConversionContext::ELogEntryType::Success: TypeStr = TEXT("OK"); break;
+			}
+
+			CurrentLog += FString::Printf(TEXT("[%s] %s\n"), *TypeStr, *Entry.Message);
+		}
+
+		CurrentLog += FString::Printf(TEXT("\nErrors: %d, Warnings: %d\n"),
+			pConversionManager->GetContext().GetErrorCount(),
+			pConversionManager->GetContext().GetWarningCount());
+
+		pLogOutput->SetText(FText::FromString(CurrentLog));
+		
+		// Force UI update
+		FSlateApplication& SlateApp = FSlateApplication::Get();
+		SlateApp.PumpMessages();
+		SlateApp.Tick();
+		
+		// Scroll to bottom to show final summary
+		pLogScrollBox->ScrollToEnd();
+	}
 }
 
 FText SWindowMenu::GetPathDEProject() const
@@ -134,59 +249,31 @@ FText SWindowMenu::GetPathDEProject() const
 	return pPathDEProject;
 }
 
-void SWindowMenu::SetPathDEProject(const FText& Text, ETextCommit::Type CommitType){
+void SWindowMenu::SetPathDEProject(const FText& Text, ETextCommit::Type CommitType)
+{
 	pPathDEProject = Text;
-	// FString Filename = Text.ToString();
-	// Note Slate will append the extension automatically so remove the extension
-	// FName BrushName(*FPaths::GetBaseFilename(Filename, false));
 }
 
 FReply SWindowMenu::OnPathDEProjectSelect()
 {
-	const FString SaveFileTypes = FString::Printf(
-		TEXT("%s (*.degp)|*.degp"),
-		*LOCTEXT("FileTypeDescription", "Drag[en]gine Game Project").ToString());
-	TArray<FString> SaveFilenames;
 	IDesktopPlatform* DesktopPlatform = FDesktopPlatformModule::Get();
-	bool bSaved = false;
-	if(DesktopPlatform){
-		const FString DefaultBrowsePath = FPaths::ProjectLogDir();
-		bSaved = DesktopPlatform->SaveFileDialog(
+	if (DesktopPlatform)
+	{
+		FString SelectedFolder;
+		const bool bFolderSelected = DesktopPlatform->OpenDirectoryDialog(
 			FSlateApplication::Get().FindBestParentWindowHandleForDialogs(nullptr),
-			LOCTEXT("PathDEProjectTitle", "Select Project File").ToString(),
-			DefaultBrowsePath,
-			TEXT(""),
-			SaveFileTypes,
-			EFileDialogFlags::None,
-			SaveFilenames
-			);
-	}
+			TEXT("Select Output Directory"),
+			FPaths::ProjectDir(),
+			SelectedFolder
+		);
 
-	if (bSaved && SaveFilenames.Num() > 0 && SaveFilenames[0].IsEmpty() == false){
-		pPathDEProject = FText::FromString(IFileManager::Get().
-			ConvertToAbsolutePathForExternalAppForRead(*SaveFilenames[0]));
+		if (bFolderSelected && !SelectedFolder.IsEmpty())
+		{
+			pPathDEProject = FText::FromString(SelectedFolder);
+		}
 	}
 
 	return FReply::Handled();
-}
-
-void SWindowMenu::pUpdateInfoDragengine()
-{
-	FString info;
-	FStringFormatOrderedArguments args;
-
-	if (pDragengineLibrary.IsReady())
-	{
-		args.Add(pDragengineLibrary.GetPathDragengine());
-		info = FString::Format(TEXT("Ready: {0}"), args);
-	}
-	else
-	{
-		args.Add(pDragengineLibrary.GetProblem());
-		info = FString::Format(TEXT("Not Ready: {0}"), args);
-	}
-
-	pLabDragengineInfo->SetText(FText::FromString(info));
 }
 
 FReply SWindowMenu::OnTestButtonClicked()
@@ -200,34 +287,16 @@ FReply SWindowMenu::OnTestButtonClicked()
 	TCHAR ws[1024];
 	deOSWindows::Utf8ToWide(os.GetPathEngine(), ws, sizeof(ws));
 
-	UE_LOG(LogTemp, Warning, TEXT("Hello, world! The checkbox is %s."),
-		(bIsTestBoxChecked ? TEXT("checked") : TEXT("unchecked")));
 	UE_LOG(LogTemp, Warning, TEXT("TEST: %s."), ws);
 
 	pProjectAssets.ScanAssets();
 
 	UE_LOG(LogTemp, Warning, TEXT("Assets: %d"), pProjectAssets.GetAssetCount());
-	for(ProjectAssets::IterAssets i=pProjectAssets.CreateAssetsIter(); i; ++i)
+	for (ProjectAssets::IterAssets i = pProjectAssets.CreateAssetsIter(); i; ++i)
 	{
-		const ProjectAsset &asset = *i.Value();
+		const ProjectAsset& asset = *i.Value();
 		UE_LOG(LogTemp, Warning, TEXT("- %s [%s]"),
 			*asset.GetObjectPath(), *asset.GetAssetPath().ToString());
-
-		/*
-		if(asset.GetAssetPath().ToString() == TEXT("/Script/Engine.StaticMesh"))
-		{
-			UStaticMesh * const smesh = LoadObject<UStaticMesh>(nullptr, *asset.GetObjectPath());
-			if(smesh)
-			{
-				UE_LOG(LogTemp, Warning, TEXT("  - Static mesh loaded: %d"),
-					smesh->GetNumTriangles(0));
-			}
-			else
-			{
-				UE_LOG(LogTemp, Warning, TEXT("  - Failed loading static mesh"));
-			}
-		}
-		*/
 	}
 
 	return FReply::Handled();

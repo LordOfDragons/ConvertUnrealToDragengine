@@ -1,0 +1,25 @@
+{
+	"files.exclude": {
+		"ConvertUnrealToDE/Binaries": true,
+		"ConvertUnrealToDE/Intermediate": true,
+		"ConvertUnrealToDE/Saved": true,
+		"ConvertUnrealToDE/DerivedDataCache": true,
+		"ConvertUnrealToDE/Plugins/ConvertUnrealToDragengine/Binaries": true,
+		"ConvertUnrealToDE/Plugins/ConvertUnrealToDragengine/Intermediate": true,
+		"ConvertUnrealToDE/Plugins/ConvertUnrealToDragengine/Saved": true,
+		"ConvertUnrealToDE/Plugins/ConvertUnrealToDragengine/DerivedDataCache": true,
+		"Distribute": true,
+		"**/.vs": true
+	},
+	"files.associations": {
+		"*.uplugin": "json",
+		"*.uproject": "json",
+		"*.Build.cs": "csharp",
+		"*.Target.cs": "csharp"
+	},
+	"C_C.default.cppStandard": "c17",
+	"C_C.default.cStandard": "c11",
+	"terminal.integrated.env.windows": {
+		"UE_ENGINE_DIR": "C:\\Program Files\\Epic Games\\UE_5.7"
+	}
+}

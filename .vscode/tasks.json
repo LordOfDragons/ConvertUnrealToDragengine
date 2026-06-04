@@ -1,0 +1,196 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Build Plugin (UBT - Development Editor)",
+			"type": "shell",
+			"command": "C:\\Program Files\\Epic Games\\UE_5.7\\Engine\\Binaries\\DotNET\\UnrealBuildTool\\UnrealBuildTool.exe",
+			"args": [
+				"ConvertUnrealToDEEditor",
+				"Win64",
+				"Development",
+				"-Project=\"${workspaceFolder}/ConvertUnrealToDE/ConvertUnrealToDE.uproject\"",
+				"-WaitMutex",
+				"-FromMsBuild"
+			],
+			"group": {
+				"kind": "build",
+				"isDefault": true
+			},
+			"problemMatcher": "$msCompile",
+			"presentation": {
+				"echo": true,
+				"reveal": "always",
+				"focus": false,
+				"panel": "shared",
+				"clear": true
+			}
+		},
+		{
+			"label": "Build Plugin (UBT - Debug Editor)",
+			"type": "shell",
+			"command": "C:\\Program Files\\Epic Games\\UE_5.7\\Engine\\Binaries\\DotNET\\UnrealBuildTool\\UnrealBuildTool.exe",
+			"args": [
+				"ConvertUnrealToDEEditor",
+				"Win64",
+				"Debug",
+				"-Project=\"${workspaceFolder}/ConvertUnrealToDE/ConvertUnrealToDE.uproject\"",
+				"-WaitMutex",
+				"-FromMsBuild"
+			],
+			"group": "build",
+			"problemMatcher": "$msCompile",
+			"presentation": {
+				"echo": true,
+				"reveal": "always",
+				"focus": false,
+				"panel": "shared",
+				"clear": true
+			}
+		},
+		{
+			"label": "Build Plugin (UBT - Shipping)",
+			"type": "shell",
+			"command": "C:\\Program Files\\Epic Games\\UE_5.7\\Engine\\Binaries\\DotNET\\UnrealBuildTool\\UnrealBuildTool.exe",
+			"args": [
+				"ConvertUnrealToDE",
+				"Win64",
+				"Shipping",
+				"-Project=\"${workspaceFolder}/ConvertUnrealToDE/ConvertUnrealToDE.uproject\"",
+				"-WaitMutex",
+				"-FromMsBuild"
+			],
+			"group": "build",
+			"problemMatcher": "$msCompile",
+			"presentation": {
+				"echo": true,
+				"reveal": "always",
+				"focus": false,
+				"panel": "shared",
+				"clear": true
+			}
+		},
+		{
+			"label": "Build Plugin (Build.bat - Development Editor)",
+			"type": "shell",
+			"command": "C:\\Program Files\\Epic Games\\UE_5.7\\Engine\\Build\\BatchFiles\\Build.bat",
+			"args": [
+				"ConvertUnrealToDEEditor",
+				"Win64",
+				"Development",
+				"-Project=\"${workspaceFolder}/ConvertUnrealToDE/ConvertUnrealToDE.uproject\"",
+				"-WaitMutex",
+				"-FromMsBuild"
+			],
+			"group": "build",
+			"problemMatcher": "$msCompile",
+			"presentation": {
+				"echo": true,
+				"reveal": "always",
+				"focus": false,
+				"panel": "shared",
+				"clear": true
+			}
+		},
+		{
+			"label": "Rebuild Plugin (Rebuild.bat - Development Editor)",
+			"type": "shell",
+			"command": "C:\\Program Files\\Epic Games\\UE_5.7\\Engine\\Build\\BatchFiles\\Rebuild.bat",
+			"args": [
+				"ConvertUnrealToDEEditor",
+				"Win64",
+				"Development",
+				"-Project=\"${workspaceFolder}/ConvertUnrealToDE/ConvertUnrealToDE.uproject\"",
+				"-WaitMutex",
+				"-FromMsBuild"
+			],
+			"group": "build",
+			"problemMatcher": "$msCompile",
+			"presentation": {
+				"echo": true,
+				"reveal": "always",
+				"focus": false,
+				"panel": "shared",
+				"clear": true
+			}
+		},
+		{
+			"label": "Clean Plugin (Clean.bat)",
+			"type": "shell",
+			"command": "C:\\Program Files\\Epic Games\\UE_5.7\\Engine\\Build\\BatchFiles\\Clean.bat",
+			"args": [
+				"ConvertUnrealToDEEditor",
+				"Win64",
+				"Development",
+				"-Project=\"${workspaceFolder}/ConvertUnrealToDE/ConvertUnrealToDE.uproject\"",
+				"-WaitMutex",
+				"-FromMsBuild"
+			],
+			"group": "build",
+			"problemMatcher": "$msCompile",
+			"presentation": {
+				"echo": true,
+				"reveal": "always",
+				"focus": false,
+				"panel": "shared",
+				"clear": true
+			}
+		},
+		{
+			"label": "Regenerate Project Files",
+			"type": "shell",
+			"command": "C:\\Program Files\\Epic Games\\UE_5.7\\Engine\\Binaries\\DotNET\\UnrealBuildTool\\UnrealBuildTool.exe",
+			"args": [
+				"-projectfiles",
+				"-project=\"${workspaceFolder}/ConvertUnrealToDE/ConvertUnrealToDE.uproject\"",
+				"-game",
+				"-engine",
+				"-progress"
+			],
+			"group": "none",
+			"problemMatcher": [],
+			"presentation": {
+				"echo": true,
+				"reveal": "always",
+				"focus": false,
+				"panel": "shared",
+				"clear": true
+			}
+		},
+		{
+			"label": "Open in Visual Studio 2022",
+			"type": "shell",
+			"command": "C:\\Program Files\\Microsoft Visual Studio\\2022\\Common7\\IDE\\devenv.exe",
+			"args": [
+				"${workspaceFolder}/ConvertUnrealToDE/ConvertUnrealToDE.sln"
+			],
+			"group": "none",
+			"problemMatcher": [],
+			"presentation": {
+				"echo": true,
+				"reveal": "silent",
+				"focus": false,
+				"panel": "shared"
+			}
+		},
+		{
+			"label": "Build Plugin (UBT - Distribute)",
+			"type": "shell",
+			"command": "C:\\Program Files\\Epic Games\\UE_5.7\\Engine\\Build\\BatchFiles\\RunUAT.bat",
+			"args": [
+				"BuildPlugin",
+				"-Plugin=\"${workspaceFolder}/ConvertUnrealToDE/Plugins/ConvertUnrealToDragengine/ConvertUnrealToDragengine.uplugin\"",
+				"-Package=\"${workspaceFolder}/Distribute/Plugin\"",
+				"-Rocket"
+			],
+			"group": "build",
+			"presentation": {
+				"echo": true,
+				"reveal": "always",
+				"focus": false,
+				"panel": "shared",
+				"clear": true
+			}
+		}
+	]
+}

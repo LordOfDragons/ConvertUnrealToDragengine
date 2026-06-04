@@ -4,11 +4,19 @@
 
 #include "CoreMinimal.h"
 #include "Widgets/SCompoundWidget.h"
+#include "Widgets/Input/SEditableTextBox.h"
+#include "Widgets/Input/SButton.h"
+#include "Widgets/Text/STextBlock.h"
+#include "Widgets/Input/SCheckBox.h"
+#include "Widgets/Notifications/SProgressBar.h"
+#include "Widgets/Text/SMultiLineEditableText.h"
+#include "Widgets/Layout/SScrollBox.h"
 #include "DragengineLibrary.h"
 #include "ProjectAssets.h"
+#include "ConversionManager.h"
 
 /**
- * 
+ * Main plugin window for Unreal to Drag[en]gine conversion.
  */
 class CONVERTUNREALTODRAGENGINE_API SWindowMenu : public SCompoundWidget
 {
@@ -21,21 +29,30 @@ public:
 	void Construct(const FArguments& InArgs);
 
 public:
+	// Button handlers
+	FReply OnConvertClicked();
 	FReply OnTestButtonClicked();
-	void OnTestCheckboxStateChanged(ECheckBoxState NewState);
-	ECheckBoxState IsTestBoxChecked() const;
+	FReply OnPathDEProjectSelect();
 	FText GetPathDEProject() const;
 	void SetPathDEProject(const FText& Text, ETextCommit::Type CommitType);
-	FReply OnPathDEProjectSelect();
-	 
+
 protected:
-	void pUpdateInfoDragengine();
+	void pUpdateConversionProgress(float Progress, const FString& CurrentTask);
+	void pOnConversionComplete(bool bSuccess);
 
-	TSharedPtr<STextBlock> pLabDragengineInfo;
+	// UI Elements
+	TSharedPtr<STextBlock> pLabConversionStatus;
+	TSharedPtr<SProgressBar> pProgressBar;
+	TSharedPtr<STextBlock> pLabProgressText;
+	TSharedPtr<SButton> pButtonConvert;
+	TSharedPtr<SScrollBox> pLogScrollBox;
+	TSharedPtr<STextBlock> pLogOutput;
 
+	// Data
 	ProjectAssets pProjectAssets;
 	DragengineLibrary pDragengineLibrary;
+	TUniquePtr<FConversionManager> pConversionManager;
 
-	bool bIsTestBoxChecked;
+	bool bIsConverting;
 	FText pPathDEProject;
 };

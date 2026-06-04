@@ -1,0 +1,19 @@
+{
+	"folders": [
+		{
+			"path": "."
+		}
+	],
+	"settings": {
+		"files.exclude": {
+			"ConvertUnrealToDE/Binaries": true,
+			"ConvertUnrealToDE/Intermediate": true,
+			"ConvertUnrealToDE/Saved": true,
+			"ConvertUnrealToDE/DerivedDataCache": true,
+			"ConvertUnrealToDE/Plugins/ConvertUnrealToDragengine/Binaries": true,
+			"ConvertUnrealToDE/Plugins/ConvertUnrealToDragengine/Intermediate": true,
+			"ConvertUnrealToDE/Plugins/ConvertUnrealToDragengine/Saved": true,
+			"ConvertUnrealToDE/Plugins/ConvertUnrealToDragengine/DerivedDataCache": true
+		}
+	}
+}

@@ -9,9 +9,14 @@ public class ConvertUnrealToDragengine : ModuleRules
 	{
 		PCHUsage = ModuleRules.PCHUsageMode.UseExplicitOrSharedPCHs;
 		
+		// Enable exceptions and RTTI for Drag[en]gine compatibility
+		bEnableExceptions = true;
+		bUseRTTI = true;
+
 		PublicAdditionalLibraries.AddRange(
 			new string[] {
-				Path.Combine(ModuleDirectory, "ThirdParty", "Dragengine", "lib", "dragengine.lib")
+				Path.Combine(ModuleDirectory, "ThirdParty", "Dragengine", "lib", "dragengine.lib"),
+				Path.Combine(ModuleDirectory, "ThirdParty", "Dragengine", "lib", "delauncher.lib")
 			}
 			);
 
@@ -20,15 +25,15 @@ public class ConvertUnrealToDragengine : ModuleRules
 				// ... add public include paths required here ...
 			}
 			);
-				
-		
+
+
 		PrivateIncludePaths.AddRange(
 			new string[] {
 				Path.Combine(ModuleDirectory, "ThirdParty", "Dragengine", "include")
 			}
 			);
-			
-		
+
+
 		PublicDependencyModuleNames.AddRange(
 			new string[]
 			{
@@ -36,8 +41,8 @@ public class ConvertUnrealToDragengine : ModuleRules
 				// ... add other public dependencies that you statically link with here ...
 			}
 			);
-			
-		
+
+
 		PrivateDependencyModuleNames.AddRange(
 			new string[]
 			{
@@ -50,15 +55,15 @@ public class ConvertUnrealToDragengine : ModuleRules
 				"Engine",
 				"Slate",
 				"SlateCore",
-				// ... add private dependencies that you statically link with here ...
+				"AssetRegistry",
+				"AssetTools",
+				"ContentBrowser",
+				"DesktopPlatform",
+				"MainFrame",
+				"Json",
+				"JsonUtilities",
 			}
 			);
-		
-		PublicDelayLoadDLLs.AddRange(
-			new string[]
-			{
-				"dragengine.dll"
-			});
 
 		DynamicallyLoadedModuleNames.AddRange(
 			new string[]
