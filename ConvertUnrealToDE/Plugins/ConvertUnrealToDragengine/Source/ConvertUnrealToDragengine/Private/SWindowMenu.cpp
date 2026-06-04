@@ -9,6 +9,11 @@
 #include <dragengine/app/deOSWindows.h>
 #include <Winreg.h>
 
+// Undefine Windows macros that conflict with Unreal
+#ifdef PlaySoundW
+#undef PlaySoundW
+#endif
+
 #define LOCTEXT_NAMESPACE "SWindowMenu"
 
 BEGIN_SLATE_FUNCTION_BUILD_OPTIMIZATION

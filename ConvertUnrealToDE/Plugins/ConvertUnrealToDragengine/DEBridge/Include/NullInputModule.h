@@ -1,5 +1,3 @@
-// Copyright Epic Games, Inc. All Rights Reserved.
-
 #pragma once
 
 #include <dragengine/systems/modules/deInternalModule.h>
@@ -9,7 +7,7 @@
  * Null Input Module.
  * Provides a no-op input module as input is handled by the Unreal editor.
  */
-class FNullInputModule : public deBaseInputModule
+class NullInputModule : public deBaseInputModule
 {
 public:
 	class cModule : public deInternalModule
@@ -27,10 +25,10 @@ public:
 	
 public:
 	/** Constructor */
-	FNullInputModule(deLoadableModule& loadableModule);
+	NullInputModule(deLoadableModule& loadableModule);
 	
 	/** Destructor */
-	~FNullInputModule() override;
+	~NullInputModule() override;
 	
 	/** Initialize module */
 	bool Init() override;
@@ -79,7 +77,7 @@ public:
 	/** Process events */
 	void ProcessEvents() override;
 	
-	/** Get event */
+	/** Get the next input event */
 	virtual bool GetEvent(deInputEvent* event);
 	
 	/** Clear events */

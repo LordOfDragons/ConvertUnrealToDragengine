@@ -7,43 +7,18 @@
 #include "Animation/Skeleton.h"
 #include "Animation/AnimData/IAnimationDataModel.h"
 #include "Misc/Paths.h"
-#include <dragengine/deEngine.h>
-#include <dragengine/resources/animation/deAnimation.h>
-#include <dragengine/resources/animation/deAnimationBuilder.h>
-#include <dragengine/resources/animation/deAnimationManager.h>
-#include <dragengine/resources/animation/deAnimationBone.h>
-#include <dragengine/resources/animation/deAnimationMove.h>
-#include <dragengine/resources/animation/deAnimationKeyframe.h>
+#include <DEBridge.h>
+
+// Dragengine headers still needed for data structures
 #include <dragengine/common/math/decMath.h>
 #include <dragengine/common/string/decString.h>
-#include <dragengine/common/string/decStringList.h>
-#include <dragengine/common/exceptions.h>
 
-/**
- * Concrete animation builder that constructs animation from Unreal AnimSequence.
- */
-class FUnrealAnimationBuilder : public deAnimationBuilder
-{
-public:
-	FUnrealAnimationBuilder(FAnimationGenerator& InGenerator, UAnimSequence* InAnimSequence)
-		: Generator(InGenerator)
-		, AnimSequence(InAnimSequence)
-	{
-	}
+// Undefine Windows macros that conflict with Unreal
+#ifdef PlaySoundW
+#undef PlaySoundW
+#endif
 
-	virtual ~FUnrealAnimationBuilder() = default;
-
-	virtual void BuildAnimation(deAnimation* animation) override
-	{
-		Generator.BuildAnimation(animation, AnimSequence);
-	}
-
-private:
-	FAnimationGenerator& Generator;
-	UAnimSequence* AnimSequence;
-};
-
-FAnimationGenerator::FAnimationGenerator(FConversionContext& InContext, deEngine* InEngine)
+FAnimationGenerator::FAnimationGenerator(FConversionContext& InContext, DEBridge::Engine* InEngine)
 	: Context(InContext)
 	, Engine(InEngine)
 {
@@ -80,29 +55,39 @@ bool FAnimationGenerator::GenerateFromAnimSequence(UAnimSequence* AnimSequence, 
 
 	try
 	{
-		// Create animation builder
-		FUnrealAnimationBuilder builder(*this, AnimSequence);
-		
 		// Convert native path to VFS path (relative to data directory)
 		FString VFSPath = TEXT("/") + OutputPath.Replace(*Context.GetDataDirectory(), TEXT("")).Replace(TEXT("\\"), TEXT("/"));
 		if (VFSPath.StartsWith(TEXT("//"))) VFSPath = VFSPath.RightChop(1);
 		decString deVFSPath(TCHAR_TO_UTF8(*VFSPath));
 
-		// Create animation resource using the builder (use VFS path as resource identifier)
-		deAnimationManager& animMgr = *Engine->GetAnimationManager();
-		deAnimation::Ref animation = animMgr.CreateAnimation(deVFSPath.GetString(), builder);
+		// Create builder for this animation sequence
+		FAnimSequenceBuilder builder(AnimSequence, Context);
 
-		// Save to file
-		animMgr.SaveAnimation(*animation, deVFSPath.GetString());
+		// Create animation through DEBridge with builder
+		DEBridge::AnimationHandle animHandle = DEBridge::Animation::Create(Engine, deVFSPath.GetString(), &builder);
+		if (!animHandle)
+		{
+			const char* error = DEBridge::Exception::GetLastError();
+			Context.LogError(FString::Printf(TEXT("Failed to create animation: %s"), 
+				error ? UTF8_TO_TCHAR(error) : TEXT("Unknown error")));
+			DEBridge::Exception::ClearLastError();
+			return false;
+		}
+
+		// Save animation using DEBridge
+		DEBridge::Animation::Save(Engine, animHandle, deVFSPath.GetString());
+		DEBridge::Animation::Release(animHandle);
+
+		const char* saveError = DEBridge::Exception::GetLastError();
+		if (saveError[0])
+		{
+			Context.LogError(FString::Printf(TEXT("Failed to save animation: %s"), UTF8_TO_TCHAR(saveError)));
+			DEBridge::Exception::ClearLastError();
+			return false;
+		}
 
 		Context.LogSuccess(FString::Printf(TEXT("Generated animation: %s"), *OutputPath));
 		return true;
-	}
-	catch (const deException& e)
-	{
-		Context.LogError(FString::Printf(TEXT("Error generating animation %s: %s"),
-			*AnimSequence->GetName(), UTF8_TO_TCHAR(e.GetDescription().GetString())));
-		return false;
 	}
 	catch (...)
 	{
@@ -112,92 +97,95 @@ bool FAnimationGenerator::GenerateFromAnimSequence(UAnimSequence* AnimSequence, 
 	}
 }
 
-void FAnimationGenerator::BuildAnimation(deAnimation* Animation, UAnimSequence* AnimSequence)
+#if 0 // Old Build methods disabled - using builder pattern now
+
+bool FAnimationGenerator::BuildAnimationFromSequence(DEBridge::AnimationHandle animHandle, UAnimSequence* AnimSequence)
 {
+	Context.LogInfo(FString::Printf(TEXT("Building animation from sequence: %s"), *AnimSequence->GetName()));
+
+	// Get skeleton
+	USkeleton* Skeleton = AnimSequence->GetSkeleton();
+	const FReferenceSkeleton& RefSkeleton = Skeleton->GetReferenceSkeleton();
+	int32 BoneCount = RefSkeleton.GetNum();
+
 	// Get animation properties
 	float Duration = AnimSequence->GetPlayLength();
 	float FPS = AnimSequence->GetSamplingFrameRate().AsDecimal();
-	
-	// Get the skeleton
-	USkeleton* Skeleton = AnimSequence->GetSkeleton();
-	check(Skeleton);
+	int32 FrameCount = FMath::CeilToInt(Duration * FPS);
 
-	const FReferenceSkeleton& RefSkeleton = Skeleton->GetReferenceSkeleton();
-	const int32 NumBones = RefSkeleton.GetNum();
+	Context.LogInfo(FString::Printf(TEXT("  Bones: %d, Duration: %.2f s, FPS: %.2f, Frames: %d"),
+		BoneCount, Duration, FPS, FrameCount));
 
-	Context.LogInfo(FString::Printf(TEXT("Building animation with %d bones, duration %.2fs at %.2f fps"),
-		NumBones, Duration, FPS));
-
-	// Add bones to animation (just names, no keyframe data yet)
-	for (int32 BoneIndex = 0; BoneIndex < NumBones; ++BoneIndex)
+	// Process each bone
+	for (int32 BoneIndex = 0; BoneIndex < BoneCount; BoneIndex++)
 	{
-		FName BoneName = RefSkeleton.GetBoneName(BoneIndex);
-		deAnimationBone::Ref bone = deAnimationBone::Ref::New();
-		bone->SetName(TCHAR_TO_UTF8(*BoneName.ToString()));
-		Animation->AddBone(std::move(bone));
-	}
+		const FName BoneName = RefSkeleton.GetBoneName(BoneIndex);
+		decString deBoneName(TCHAR_TO_UTF8(*BoneName.ToString()));
 
-	// Create a single move for this animation sequence
-	deAnimationMove::Ref move = deAnimationMove::Ref::New();
-	move->SetName(TCHAR_TO_UTF8(*FConversionUtils::SanitizeName(AnimSequence->GetName())));
-	move->SetPlaytime(Duration);
-	move->SetFPS(FPS);
-
-	// Add keyframe lists for each bone
-	for (int32 BoneIndex = 0; BoneIndex < NumBones; ++BoneIndex)
-	{
-		FName BoneName = RefSkeleton.GetBoneName(BoneIndex);
-		BuildBoneKeyframes(move, AnimSequence, BoneIndex, BoneName, Duration, FPS);
-	}
-
-	// Add the move to the animation
-	Animation->AddMove(std::move(move));
-}
-
-void FAnimationGenerator::BuildBoneKeyframes(deAnimationMove* Move, UAnimSequence* AnimSequence, 
-	int32 BoneIndex, const FName& BoneName, float Duration, float FPS)
-{
-	// Create keyframe list for this bone
-	deAnimationMove::KeyframeListRef keyframeList = deAnimationMove::KeyframeListRef::New();
-
-	// Sample the animation at regular intervals
-	float TimeStep = 1.0f / FPS;
-	int32 NumFrames = FMath::CeilToInt(Duration * FPS) + 1;
-
-	for (int32 Frame = 0; Frame < NumFrames; ++Frame)
-	{
-		float Time = FMath::Min(Frame * TimeStep, Duration);
-
-		FVector Position, Scale;
-		FQuat Rotation;
-		if (SampleBoneTransform(AnimSequence, BoneIndex, Time, Position, Rotation, Scale))
+		// Add move for this bone
+		int moveIndex = DEBridge::Animation::AddMove(animHandle, deBoneName.GetString());
+		if (moveIndex < 0)
 		{
-			// Convert to Drag[en]gine coordinate system
-			FVector DEPos = FConversionUtils::PositionUEToDE(Position);
-			FQuat DEQuat = FConversionUtils::RotationUEToDE(Rotation);
-			FRotator DERot = DEQuat.Rotator();
-			FVector DEScale = FConversionUtils::ScaleUEToDE(Scale);
-			
-			// Convert rotation to radians
-			decVector deRotRad(
-				FMath::DegreesToRadians(DERot.Roll),
-				FMath::DegreesToRadians(DERot.Pitch),
-				FMath::DegreesToRadians(DERot.Yaw)
-			);
-			
-			// Create keyframe
-			deAnimationKeyframe keyframe;
-			keyframe.SetTime(Time);
-			keyframe.SetPosition(decVector(DEPos.X, DEPos.Y, DEPos.Z));
-			keyframe.SetRotation(deRotRad);
-			keyframe.SetScale(decVector(DEScale.X, DEScale.Y, DEScale.Z));
-			
-			keyframeList->Add(keyframe);
+			const char* error = DEBridge::Exception::GetLastError();
+			Context.LogError(FString::Printf(TEXT("Failed to add move for bone %s: %s"),
+				*BoneName.ToString(), error ? UTF8_TO_TCHAR(error) : TEXT("Unknown error")));
+			DEBridge::Exception::ClearLastError();
+			continue;
+		}
+
+		// Extract keyframes - NO Drag[en]gine allocations here!
+		TArray<DEBridge::Keyframe> keyframes;
+		keyframes.Reserve(FrameCount);
+
+		for (int32 FrameIndex = 0; FrameIndex < FrameCount; FrameIndex++)
+		{
+			float Time = (float)FrameIndex / FPS;
+			if (Time > Duration) Time = Duration;
+
+			FVector Position;
+			FQuat Rotation;
+			FVector Scale;
+
+			if (SampleBoneTransform(AnimSequence, BoneIndex, Time, Position, Rotation, Scale))
+			{
+				// Convert from Unreal to Drag[en]gine coordinate system
+				FVector DEPos = FConversionUtils::PositionUEToDE(Position);
+				FQuat DERot = FConversionUtils::RotationUEToDE(Rotation);
+				FVector DEScale = FConversionUtils::ScaleUEToDE(Scale);
+
+				DEBridge::Keyframe kf;
+				kf.time = Time;
+				kf.x = DEPos.X;
+				kf.y = DEPos.Y;
+				kf.z = DEPos.Z;
+				kf.qx = DERot.X;
+				kf.qy = DERot.Y;
+				kf.qz = DERot.Z;
+				kf.qw = DERot.W;
+				kf.sx = DEScale.X;
+				kf.sy = DEScale.Y;
+				kf.sz = DEScale.Z;
+				keyframes.Add(kf);
+			}
+		}
+
+		// Add keyframes to DEBridge - Drag[en]gine allocations happen in DEBridge.dll!
+		if (keyframes.Num() > 0)
+		{
+			DEBridge::Animation::AddKeyframes(animHandle, moveIndex, keyframes.GetData(), keyframes.Num());
+
+			const char* kfError = DEBridge::Exception::GetLastError();
+			if (kfError)
+			{
+				Context.LogError(FString::Printf(TEXT("Failed to add keyframes for bone %s: %s"),
+					*BoneName.ToString(), UTF8_TO_TCHAR(kfError)));
+				DEBridge::Exception::ClearLastError();
+			}
 		}
 	}
 
-	// Add the keyframe list to the move
-	Move->AddKeyframeList(std::move(keyframeList));
+	Context.LogInfo(FString::Printf(TEXT("  Animation built with %d bones"), BoneCount));
+	return true;
 }
 
 bool FAnimationGenerator::SampleBoneTransform(UAnimSequence* AnimSequence, int32 BoneIndex, float Time, 
@@ -232,3 +220,5 @@ bool FAnimationGenerator::SampleBoneTransform(UAnimSequence* AnimSequence, int32
 
 	return true;
 }
+
+#endif // Old Build methods

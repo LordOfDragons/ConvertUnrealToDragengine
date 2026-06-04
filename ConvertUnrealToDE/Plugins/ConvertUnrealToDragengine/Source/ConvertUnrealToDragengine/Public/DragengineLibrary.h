@@ -9,19 +9,25 @@
 #endif
 #include <windows.h>
 
-// Undefine Windows macros that conflict with Drag[en]gine method names
+// Undefine Windows macros that conflict with Unreal
 #ifdef DeleteFile
 #undef DeleteFile
 #endif
+#ifdef PlaySoundW
+#undef PlaySoundW
+#endif
 
-// Drag[en]gine forward declarations and includes
-class delLauncher;
+// DEBridge forward declarations
+namespace DEBridge {
+	class Engine;
+}
+
+// Drag[en]gine forward declarations
 class deEngine;
-#include <delauncher/engine/delEngineInstance.h>
 
 /**
- * Load Drag[en]gine library and launcher library from system wide installation.
- * Provides methods to create a delLauncher and delEngineInstance for
+ * Load Drag[en]gine library via DEBridge.
+ * Provides methods to create a DEBridge::Engine instance for
  * running the game engine in-process to create and save Drag[en]gine resources.
  */
 class DragengineLibrary
@@ -36,10 +42,11 @@ public:
 	inline const FString& GetProblem() const { return pProblem; }
 
 	// Engine instance access (valid after CreateEngineInstance succeeds)
-	inline delLauncher* GetLauncher() const { return pLauncher; }
-	inline delEngineInstance* GetEngineInstance() const { return pEngineInstance; }
-	inline deEngine* GetEngine() const { return pEngine; }
+	inline DEBridge::Engine* GetEngine() const { return pEngine; }
 	inline bool IsEngineRunning() const { return pEngineRunning; }
+	
+	// Get internal deEngine* for legacy components (WARNING: bypasses memory safety)
+	deEngine* GetInternalEngine() const;
 	
 	// Get the path where engine logs are stored
 	FString GetEngineLogPath() const;
@@ -67,9 +74,6 @@ private:
 	bool pReady;
 
 	// Engine state
-	delLauncher* pLauncher;
-	delEngineInstance::Ref pEngineInstance;
-	deEngine* pEngine;
+	DEBridge::Engine* pEngine;
 	bool pEngineRunning;
-	HMODULE pFoxDll;  // Preloaded fox-1.7.dll handle
 };

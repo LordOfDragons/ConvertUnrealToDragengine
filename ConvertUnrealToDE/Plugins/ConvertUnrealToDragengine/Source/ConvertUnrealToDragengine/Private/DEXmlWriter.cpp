@@ -8,6 +8,11 @@
 #include "dragengine/common/string/decString.h"
 #include "dragengine/deTUniqueReference.h"
 
+// Undefine Windows macros that conflict with Unreal
+#ifdef PlaySoundW
+#undef PlaySoundW
+#endif
+
 FDEXmlWriter::FDEXmlWriter()
 	: bInOpeningTag(false)
 {

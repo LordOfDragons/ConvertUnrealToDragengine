@@ -5,6 +5,11 @@
 #include "Internationalization/Regex.h"
 #include <dragengine/common/file/decPath.h>
 
+// Undefine Windows macros that conflict with Unreal
+#ifdef PlaySoundW
+#undef PlaySoundW
+#endif
+
 FVector FConversionUtils::PositionUEToDE(const FVector& UEPosition)
 {
 	// Unreal: X=forward, Y=right, Z=up (cm)

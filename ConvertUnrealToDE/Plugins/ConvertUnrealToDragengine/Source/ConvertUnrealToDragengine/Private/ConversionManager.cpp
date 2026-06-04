@@ -67,8 +67,8 @@ bool FConversionManager::Initialize(const FString& OutputDirectory, DragengineLi
 
 	AssetExporter = MakeUnique<FAssetExporter>(*Context);
 	ElementClassGen = MakeUnique<FElementClassGenerator>(*Context, EngineLibrary->GetEngine());
-	SkinGen = MakeUnique<FSkinGenerator>(*Context, EngineLibrary->GetEngine());
-	RigGen = MakeUnique<FRigGenerator>(*Context, EngineLibrary->GetEngine());
+	SkinGen = MakeUnique<FSkinGenerator>(*Context, EngineLibrary->GetInternalEngine());
+	RigGen = MakeUnique<FRigGenerator>(*Context, EngineLibrary->GetInternalEngine());
 	AnimatorGen = MakeUnique<FAnimatorGenerator>(*Context);
 	AnimGen = MakeUnique<FAnimationGenerator>(*Context, EngineLibrary->GetEngine());
 	ModelGen = MakeUnique<FModelGenerator>(*Context, EngineLibrary->GetEngine());
@@ -91,15 +91,15 @@ bool FConversionManager::ConvertProject()
 
 	bSuccess &= Step_ExportAndConvertAssets();
 	UpdateProgress(0.30f, TEXT("Exporting and converting assets..."));
-if(false){
+
 	bSuccess &= Step_GenerateElementClasses();
 	UpdateProgress(0.50f, TEXT("Generating element classes..."));
 
-	bSuccess &= Step_GenerateSkins();
-	UpdateProgress(0.60f, TEXT("Generating skins..."));
+//	bSuccess &= Step_GenerateSkins();
+//	UpdateProgress(0.60f, TEXT("Generating skins..."));
 
-	bSuccess &= Step_GenerateRigs();
-	UpdateProgress(0.65f, TEXT("Generating rigs..."));
+//	bSuccess &= Step_GenerateRigs();
+//	UpdateProgress(0.65f, TEXT("Generating rigs..."));
 
 	bSuccess &= Step_GenerateAnimators();
 	UpdateProgress(0.70f, TEXT("Generating animators..."));
@@ -109,7 +109,7 @@ if(false){
 
 	bSuccess &= Step_GenerateProjectFiles();
 	UpdateProgress(0.90f, TEXT("Generating project files..."));
-}
+
 	bSuccess &= Step_GenerateConversionReport();
 	UpdateProgress(1.0f, TEXT("Generating conversion report..."));
 

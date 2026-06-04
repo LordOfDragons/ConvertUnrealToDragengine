@@ -20,6 +20,11 @@
 #include <dragengine/resources/rig/deRigBuilder.h>
 #include <dragengine/resources/rig/deRigManager.h>
 #include <dragengine/resources/rig/deRigBone.h>
+
+// Undefine Windows macros that conflict with Unreal
+#ifdef PlaySoundW
+#undef PlaySoundW
+#endif
 #include <dragengine/systems/dePhysicsSystem.h>
 #include <dragengine/systems/modules/rig/deBaseRigModule.h>
 #include <dragengine/resources/deFileResourceManager.h>

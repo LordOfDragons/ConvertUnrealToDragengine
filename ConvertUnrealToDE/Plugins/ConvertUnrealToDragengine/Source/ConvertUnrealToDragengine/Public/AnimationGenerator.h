@@ -4,46 +4,52 @@
 
 #include "CoreMinimal.h"
 #include "ConversionContext.h"
+#include "DEBridge.h"
 
 class UAnimSequence;
 class USkeletalMesh;
-class deEngine;
-class deAnimation;
-class deAnimationMove;
+
+namespace DEBridge {
+	class Engine;
+	typedef void* AnimationHandle;
+}
+
+// Builder for animation sequences
+class FAnimSequenceBuilder : public DEBridge::AnimationBuilder
+{
+public:
+	FAnimSequenceBuilder(UAnimSequence* Seq, FConversionContext& Ctx)
+		: AnimSeq(Seq), Context(Ctx) {}
+	
+	void BuildAnimation(void* animation) override;
+	
+private:
+	UAnimSequence* AnimSeq;
+	FConversionContext& Context;
+	
+	bool SampleBoneTransform(int32 BoneIndex, float Time, FVector& OutPosition, FQuat& OutRotation, FVector& OutScale);
+};
 
 /**
  * Generates Drag[en]gine .deanim files from Unreal animation sequences.
- * Uses deAnimation API to create animations and deAnimationManager to save them.
+ * Uses DEBridge API to create animations and save them.
  */
 class CONVERTUNREALTODRAGENGINE_API FAnimationGenerator
 {
 public:
-	FAnimationGenerator(FConversionContext& InContext, deEngine* InEngine);
+	FAnimationGenerator(FConversionContext& InContext, DEBridge::Engine* InEngine);
 	~FAnimationGenerator();
 
 	/**
 	 * Generate a .deanim file from an animation sequence.
-	 * Uses deAnimationBuilder to create animation structure, then saves using deAnimationManager.
+	 * Uses builder pattern with DEBridge API.
 	 * @param AnimSequence The animation sequence to convert
 	 * @param OutputPath Full path to the output .deanim file
 	 * @return true if generation succeeded
 	 */
 	bool GenerateFromAnimSequence(UAnimSequence* AnimSequence, const FString& OutputPath);
 
-	/**
-	 * Build animation structure from Unreal AnimSequence.
-	 * Called by deAnimationBuilder implementation.
-	 */
-	void BuildAnimation(deAnimation* Animation, UAnimSequence* AnimSequence);
-
 private:
 	FConversionContext& Context;
-	deEngine* Engine;
-
-	void BuildBoneKeyframes(deAnimationMove* Move, UAnimSequence* AnimSequence, int32 BoneIndex, const FName& BoneName, float Duration, float FPS);
-	
-	/**
-	 * Sample animation at a specific time and extract bone transform.
-	 */
-	bool SampleBoneTransform(UAnimSequence* AnimSequence, int32 BoneIndex, float Time, FVector& OutPosition, FQuat& OutRotation, FVector& OutScale);
+	DEBridge::Engine* Engine;
 };

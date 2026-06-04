@@ -1,5 +1,3 @@
-// Copyright Epic Games, Inc. All Rights Reserved.
-
 #pragma once
 
 #include <dragengine/systems/modules/deInternalModule.h>
@@ -9,7 +7,7 @@
  * Null CrashRecovery Module.
  * Provides a no-op crash recovery module for the converter.
  */
-class FNullCrashRecoveryModule : public deBaseCrashRecoveryModule
+class NullCrashRecoveryModule : public deBaseCrashRecoveryModule
 {
 public:
 	class cModule : public deInternalModule
@@ -27,10 +25,10 @@ public:
 	
 public:
 	/** Constructor */
-	FNullCrashRecoveryModule(deLoadableModule& loadableModule);
+	NullCrashRecoveryModule(deLoadableModule& loadableModule);
 	
 	/** Destructor */
-	~FNullCrashRecoveryModule() override;
+	~NullCrashRecoveryModule() override;
 	
 	/** Initialize module */
 	bool Init() override;

@@ -1,13 +1,11 @@
-// Copyright Epic Games, Inc. All Rights Reserved.
-
 #include "NullCrashRecoveryModule.h"
 #include <dragengine/deEngine.h>
 #include <dragengine/common/exceptions.h>
 #include <dragengine/systems/deModuleSystem.h>
 #include <dragengine/systems/modules/deBaseModule.h>
 
-// FNullCrashRecoveryModule::cModule
-FNullCrashRecoveryModule::cModule::cModule(deModuleSystem* system) :
+// NullCrashRecoveryModule::cModule
+NullCrashRecoveryModule::cModule::cModule(deModuleSystem* system) :
 	deInternalModule(system)
 {
 	SetName("NullCrashRecovery");
@@ -19,39 +17,39 @@ FNullCrashRecoveryModule::cModule::cModule(deModuleSystem* system) :
 	SetDefaultLoggingName();
 }
 
-FNullCrashRecoveryModule::cModule::~cModule()
+NullCrashRecoveryModule::cModule::~cModule()
 {
 }
 
-void FNullCrashRecoveryModule::cModule::CreateModule()
+void NullCrashRecoveryModule::cModule::CreateModule()
 {
-	SetModule(new FNullCrashRecoveryModule(*this));
+	SetModule(new NullCrashRecoveryModule(*this));
 	if (!GetModule())
 	{
 		SetErrorCode(eecCreateModuleFailed);
 	}
 }
 
-// FNullCrashRecoveryModule
-FNullCrashRecoveryModule::FNullCrashRecoveryModule(deLoadableModule& loadableModule) :
+// NullCrashRecoveryModule
+NullCrashRecoveryModule::NullCrashRecoveryModule(deLoadableModule& loadableModule) :
 	deBaseCrashRecoveryModule(loadableModule)
 {
 }
 
-FNullCrashRecoveryModule::~FNullCrashRecoveryModule()
+NullCrashRecoveryModule::~NullCrashRecoveryModule()
 {
 }
 
-bool FNullCrashRecoveryModule::Init()
+bool NullCrashRecoveryModule::Init()
 {
 	return true;
 }
 
-void FNullCrashRecoveryModule::CleanUp()
+void NullCrashRecoveryModule::CleanUp()
 {
 }
 
-bool FNullCrashRecoveryModule::RecoverFromError()
+bool NullCrashRecoveryModule::RecoverFromError()
 {
 	return false;
 }

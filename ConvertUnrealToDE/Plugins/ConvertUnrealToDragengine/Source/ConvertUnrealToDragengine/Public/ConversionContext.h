@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "ConversionUtils.h"
+#include "WindowsUndefs.h"
 
 /**
  * Tracks the state of a conversion operation.

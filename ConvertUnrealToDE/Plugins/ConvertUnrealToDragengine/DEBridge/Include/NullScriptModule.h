@@ -1,5 +1,3 @@
-// Copyright Epic Games, Inc. All Rights Reserved.
-
 #pragma once
 
 #include <dragengine/systems/modules/deInternalModule.h>
@@ -11,7 +9,7 @@
  * Null Script Module.
  * Provides a no-op scripting module for the converter.
  */
-class FNullScriptModule : public deBaseScriptingModule
+class NullScriptModule : public deBaseScriptingModule
 {
 public:
 	class cModule : public deInternalModule
@@ -29,10 +27,10 @@ public:
 	
 public:
 	/** Constructor */
-	FNullScriptModule(deLoadableModule& loadableModule);
+	NullScriptModule(deLoadableModule& loadableModule);
 	
 	/** Destructor */
-	~FNullScriptModule() override;
+	~NullScriptModule() override;
 	
 	// Module Management
 	/**
