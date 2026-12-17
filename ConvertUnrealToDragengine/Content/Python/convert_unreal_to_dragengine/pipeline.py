@@ -4,7 +4,7 @@ import abc
 import traceback
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, List, Optional
+from typing import Callable, List, Optional, Set
 
 from . import log
 from .settings import ConversionSettings
@@ -28,8 +28,11 @@ class ConversionContext:
     assets: list = field(default_factory=list)
     # Files written below the project directory, relative paths with forward slashes.
     written_files: List[str] = field(default_factory=list)
+    # Package names of textures a converted skin references, filled by the material step.
+    used_textures: Set[str] = field(default_factory=set)
     errors: int = 0
     warnings: int = 0
+    skipped_files: int = 0
     is_cancelled: Callable[[], bool] = lambda: False
 
     def check_cancelled(self) -> None:
@@ -50,6 +53,13 @@ class ConversionContext:
         except ValueError:
             relative = path
         self.written_files.append(relative.as_posix())
+
+    def should_write(self, path: Path) -> bool:
+        """False if the file exists and overwriting is disabled, so it is kept as it is."""
+        if self.settings.overwrite_existing or not path.exists():
+            return True
+        self.skipped_files += 1
+        return False
 
     def assets_of_class(self, *class_names: str) -> list:
         return [a for a in self.assets if a.class_name in class_names]
@@ -75,6 +85,7 @@ class ConversionResult:
     errors: int
     warnings: int
     written_files: List[str]
+    skipped_files: int = 0
 
 
 class ConversionPipeline:
@@ -116,6 +127,7 @@ class ConversionPipeline:
             errors=context.errors,
             warnings=context.warnings,
             written_files=context.written_files,
+            skipped_files=context.skipped_files,
         )
 
 

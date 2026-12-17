@@ -28,9 +28,9 @@ def _add_to_path() -> None:
         sys.path.append(path)
 
 
-def _try_import() -> bool:
+def _try_import(module: str) -> bool:
     try:
-        importlib.import_module("PySide6.QtWidgets")
+        importlib.import_module(module)
         return True
     except ImportError:
         return False
@@ -43,7 +43,7 @@ def _interpreter() -> Optional[str]:
     return path if path and Path(path).exists() else None
 
 
-def _install_pyside() -> bool:
+def _pip_install(package: str) -> bool:
     interpreter = _interpreter()
     if not interpreter:
         log.error("Could not locate the Python interpreter of the editor to run pip.")
@@ -51,11 +51,11 @@ def _install_pyside() -> bool:
 
     target = site_packages_dir()
     target.mkdir(parents=True, exist_ok=True)
-    command = [interpreter, "-m", "pip", "install", "--upgrade", "--target", str(target), _PYSIDE_PACKAGE]
-    log.info("Installing " + _PYSIDE_PACKAGE + ": " + " ".join(command))
+    command = [interpreter, "-m", "pip", "install", "--upgrade", "--target", str(target), package]
+    log.info("Installing " + package + ": " + " ".join(command))
 
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-    with unreal.ScopedSlowTask(1, f"Installing {_PYSIDE_PACKAGE} ...") as task:
+    with unreal.ScopedSlowTask(1, f"Installing {package} ...") as task:
         task.make_dialog(False)
         result = subprocess.run(command, capture_output=True, text=True, creationflags=flags)
     if result.returncode != 0:
@@ -66,28 +66,33 @@ def _install_pyside() -> bool:
     return True
 
 
-def ensure_pyside() -> bool:
-    """True if PySide6 can be imported, offering to install it on first use."""
+def ensure_package(module: str, package: str, purpose: str) -> bool:
+    """True if module can be imported, offering to pip install package into the plugin directory first."""
     _add_to_path()
-    if _try_import():
+    if _try_import(module):
         return True
 
     answer = unreal.EditorDialog.show_message(
         unreal.Text("Convert To Drag[en]gine"),
         unreal.Text(
-            "The user interface requires PySide6 (Qt for Python), which is not installed.\n\n"
+            f"{purpose} requires {package}, which is not installed.\n\n"
             f"Download and install it now into\n{site_packages_dir()}?"),
         unreal.AppMsgType.YES_NO)
     if answer != unreal.AppReturnType.YES:
         return False
 
-    if not _install_pyside() or not _try_import():
+    if not _pip_install(package) or not _try_import(module):
         unreal.EditorDialog.show_message(
             unreal.Text("Convert To Drag[en]gine"),
-            unreal.Text("Installing PySide6 failed. See the Output Log for details."),
+            unreal.Text(f"Installing {package} failed. See the Output Log for details."),
             unreal.AppMsgType.OK)
         return False
     return True
+
+
+def ensure_pyside() -> bool:
+    """True if PySide6 can be imported, offering to install it on first use."""
+    return ensure_package("PySide6.QtWidgets", _PYSIDE_PACKAGE, "The user interface")
 
 
 def application():

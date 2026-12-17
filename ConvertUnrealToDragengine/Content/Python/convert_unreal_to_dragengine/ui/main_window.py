@@ -123,7 +123,8 @@ class MainWindow(QWidget):
             grid.addLayout(column)
         layout.addLayout(grid)
 
-        self._overwrite = QCheckBox("Overwrite existing project files")
+        self._overwrite = QCheckBox("Overwrite existing files")
+        self._overwrite.setToolTip("If off, files that already exist in the project directory are kept and only missing ones are converted")
         layout.addWidget(self._overwrite)
         return group
 
@@ -179,6 +180,8 @@ class MainWindow(QWidget):
             self._set_running(False)
 
         summary = f"Finished with {result.errors} error(s) and {result.warnings} warning(s)."
+        if result.skipped_files:
+            summary += f" Kept {result.skipped_files} existing file(s)."
         log.log(log.Level.ERROR if result.errors else log.Level.INFO, summary)
         if result.success:
             QMessageBox.information(self, "Conversion finished", summary + f"\n\n{settings.project_dir}")

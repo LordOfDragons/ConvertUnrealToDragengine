@@ -82,18 +82,28 @@ class TemplateTests(unittest.TestCase):
 
 
 class PipelineTests(unittest.TestCase):
-    def test_skeleton_refuses_overwrite_unless_enabled(self):
+    def test_skeleton_keeps_existing_files_unless_overwrite_enabled(self):
         with tempfile.TemporaryDirectory() as tmp:
             settings = make_settings(tmp)
             first = ConversionPipeline([ProjectSkeletonStep()]).run(settings)
             self.assertTrue(first.success)
             self.assertGreater(len(first.written_files), 3)
 
+            first_count = len(first.written_files)
+            project_file = project_writer.game_project_path(settings)
+            project_file.write_text("edited")
+            (settings.data_path / "scripts" / "GameApp.ds").unlink()
+
             second = ConversionPipeline([ProjectSkeletonStep()]).run(settings)
-            self.assertFalse(second.success)
+            self.assertTrue(second.success)
+            self.assertEqual(project_file.read_text(), "edited")
+            self.assertEqual(second.skipped_files, first_count - 1)  # everything but the deleted script
+            self.assertEqual(second.written_files, ["data/scripts/GameApp.ds"])
 
             settings.overwrite_existing = True
-            self.assertTrue(ConversionPipeline([ProjectSkeletonStep()]).run(settings).success)
+            third = ConversionPipeline([ProjectSkeletonStep()]).run(settings)
+            self.assertTrue(third.success)
+            self.assertNotEqual(project_file.read_text(), "edited")
 
     def test_failing_step_does_not_stop_others_but_fatal_does(self):
         ran = []

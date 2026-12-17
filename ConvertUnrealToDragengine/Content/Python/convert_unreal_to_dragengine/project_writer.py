@@ -72,8 +72,12 @@ def _parse_template(template_xml: Path) -> List[_TemplateFile]:
     return files
 
 
-def apply_template(settings: ConversionSettings, template_dir: Optional[Path] = None) -> List[Path]:
-    """Creates the template files like the IGDE new project dialog does, returns the written paths."""
+def apply_template(settings: ConversionSettings, template_dir: Optional[Path] = None,
+                   should_write: Callable[[Path], bool] = lambda path: True) -> List[Path]:
+    """Creates the template files like the IGDE new project dialog does, returns the written paths.
+
+    Files for which should_write returns False are left alone.
+    """
     root = template_dir or TEMPLATE_DIR
     project_dir = settings.project_dir.resolve()
     data_path = settings.data_path.resolve()
@@ -116,6 +120,8 @@ def apply_template(settings: ConversionSettings, template_dir: Optional[Path] = 
 
         for source, relative in zip(sources, destinations):
             target = targets[entry.directory] / relative
+            if not should_write(target):
+                continue
             target.parent.mkdir(parents=True, exist_ok=True)
             if entry.replacements:
                 content = source.read_text(encoding="utf-8")
@@ -188,9 +194,13 @@ def write_game_definition(settings: ConversionSettings) -> Path:
     return path
 
 
+def gitignore_path(settings: ConversionSettings) -> Path:
+    return settings.project_dir / ".gitignore"
+
+
 def write_gitignore(settings: ConversionSettings) -> Path:
     lines: List[str] = [line.format(cache=settings.cache_dir) for line in _GITIGNORE_LINES]
-    path = settings.project_dir / ".gitignore"
+    path = gitignore_path(settings)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
 

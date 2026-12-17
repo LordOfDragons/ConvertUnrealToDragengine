@@ -25,8 +25,18 @@ Select the directory to create the project in, the Drag[en]gine version and the 
 Implemented: UI, settings, conversion pipeline, scanning of the Unreal project, and creation of the Drag[en]gine
 project skeleton (`.degp`, `.degd`, `.gitignore`, data and cache directories) populated from the IGDE
 "DragonScript: Basic Project" template, a copy of which is bundled in `Resources/Templates/dscriptBasic`.
-The per-asset-type converters (textures, materials, meshes, animations, sounds, levels, blueprints) are registered as
-placeholder steps in `steps/__init__.py` and report what they skip.
+
+Materials and material instances are converted to `.deskin` files. Assets keep their project local path below
+`<data>/content` (`/Game/Env/M_Wall` becomes `content/Env/M_Wall.deskin`). Textures they use are exported as `.png`
+next to the original path and referenced with relative paths. Combined textures (for example ORM) are split into one
+grayscale image per property (`T_ORM_r.png`, `T_ORM_g.png`, ...). The material graph is read with
+`MaterialEditingLibrary`: texture samples, constants, parameters, multiply, one minus and component masks are
+understood, other nodes are reported as warnings. Metallic is converted to color and reflectivity. Splitting channels
+needs Pillow, which is offered for installation like PySide6. Textures no skin references are converted whole to
+`.png` at their original path.
+
+The converters for meshes, animations, sounds, levels and blueprints, and cube and volume textures, are
+registered as placeholder steps in `steps/__init__.py` and report what they skip.
 
 ## Development
 
