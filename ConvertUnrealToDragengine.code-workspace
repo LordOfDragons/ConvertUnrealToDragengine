@@ -2,6 +2,9 @@
 	"folders": [
 		{
 			"path": "."
+		},
+		{
+			"path": "../dragengine"
 		}
 	],
 	"settings": {
@@ -15,5 +18,19 @@
 			"ConvertUnrealToDE/Plugins/ConvertUnrealToDragengine/Saved": true,
 			"ConvertUnrealToDE/Plugins/ConvertUnrealToDragengine/DerivedDataCache": true
 		}
+	},
+	"tasks": {
+		"version": "2.0.0",
+		"tasks": [
+			{
+				"label": "Package plugin (distribution zip)",
+				"type": "process",
+				"command": "python",
+				"args": ["${workspaceFolder:ConvertUnrealToDragengine}/Scripts/package_plugin.py"],
+				"options": { "cwd": "${workspaceFolder:ConvertUnrealToDragengine}" },
+				"group": "build",
+				"problemMatcher": []
+			}
+		]
 	}
 }

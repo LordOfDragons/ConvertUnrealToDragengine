@@ -1,0 +1,101 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<projectTemplate>
+	<!-- Template Information -->
+	<name>DragonScript: Basic Project</name>
+	<description>
+		Basic project based on the the BaseGameApp application class with no content
+		using the DragonScript Script Module.<br/>
+		<br/>
+		Creates an application script file named GameApp.ds extending BaseGameApp
+		serving as starting point.
+	</description>
+	<scriptModule>DragonScript</scriptModule>
+	<baseGameDefinition>DragonScript Basic</baseGameDefinition>
+	<autoFindPathClass>content/models</autoFindPathClass>
+	<autoFindPathSkin>content/skins</autoFindPathSkin>
+	<autoFindPathSky>content/skies</autoFindPathSky>
+	
+	<!--
+	valid file rename tokens:
+	- {projectPathDirectory}
+	- {projectName}
+	- {gameId}
+	- {gameAliasId}
+	
+	valid text replace value:
+	- projectPath: Absolute project directory path
+	- projectPathDirectory: Last component of project directory path
+	- dataPath: Absolute project data directory path
+	- dataDirectory: Project data directory relative to project root
+	- projectName: Project name
+	- projectDescription: Project description
+	- gameId: Game identifier derived from project name
+	- gameAliasId: Game alias identifier derived from project name
+	-->
+	
+	
+	<!-- Rules used to set up the new project -->
+	<file>
+		<path>content</path>
+		<pattern>*</pattern>
+	</file>
+	<file>
+		<path>develop</path>
+		<pattern>*</pattern>
+	</file>
+	<file>
+		<path>scripts</path>
+		<pattern>*</pattern>
+	</file>
+	<file>
+		<path>configuration.dept</path>
+	</file>
+	
+	<!-- Visual Studio Code project file for editing scripts. -->
+	<file>
+		<path>project.code-workspace</path>
+		<directory>project</directory>
+	</file>
+	
+	<file>
+		<path>dot_vscode/settings.json</path>
+		<pathRename>.vscode/settings.json</pathRename>
+		<directory>project</directory>
+		<replace>
+			<token>%{DATA_PATH}</token>
+			<value>dataDirectory</value>
+			<format>text</format>
+		</replace>
+	</file>
+	
+	<!-- This file provides a default configuration for the Project Editor -->
+	<file>
+		<path>project.xml</path>
+		<directory>project</directory>
+		<replace>
+			<token>%{GAME_ID}</token>
+			<value>gameId</value>
+			<format>xml</format>
+		</replace>
+		<replace>
+			<token>%{GAME_ALIAS_ID}</token>
+			<value>gameAliasId</value>
+			<format>xml</format>
+		</replace>
+		<replace>
+			<token>%{GAME_TITLE}</token>
+			<value>projectName</value>
+			<format>xml</format>
+		</replace>
+		<replace>
+			<token>%{GAME_DESCRIPTION}</token>
+			<value>projectDescription</value>
+			<format>xmlMultiline</format>
+		</replace>
+		<replace>
+			<token>%{DELGA_FILE_TITLE}</token>
+			<value>projectName</value>
+			<format>xml</format>
+		</replace>
+	</file>
+</projectTemplate>

@@ -1,0 +1,130 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<parameterTree>
+	<!--
+	Main configuration file for application.
+	
+	Using a configuration parameter tree file is optional.
+	If the file is not present it is not loaded.
+	
+	If the configuration file is present and values exist matching properties defined
+	in this class the configuration file values take precendence. This allows to modify
+	the properties without having to change source files.
+	-->
+	
+	
+	<!--
+	Desktop gui theme path property.
+	
+	Set by default to BaseGameApp.defaultPathGuiTheme
+	-->
+	<!--
+	<string path='pathDesktopGuiTheme'>/shareddata/guithemes/modern/modern.degt</string>
+	-->
+	
+	
+	<!--
+	Path to directory containing language packs.
+	
+	Default value is <null>. To support internationalization in your game set the
+	property to a valid path. Also set default language property if required.
+	-->
+	<!--
+	<null path='pathLanguagePacks'/>
+	-->
+	
+	
+	<!--
+	Identifier of default language pack to activate.
+	
+	Default value is "en". First the locale of the system is used to find matching language pack.
+	If not found the default language pack identifier is used. If still no matching language pack
+	can is found, internationalization is disabled. The language pack identifier is matched case
+	sensitive.
+	-->
+	<!--
+	<string path='defaultLanguagePackIdentifier'>en</string>
+	-->
+	
+	
+	<!--
+	Settings save file path property.
+	
+	Default value is "/config/settings.dept". Set this to the value to be located underneath
+	directory "Config Path" set in the game project.
+	-->
+	<!--
+	<string path='pathSavedSettings'>/config/settings.dept</string>
+	-->
+	
+	
+	<!--
+	Binding save file path property.
+	
+	Default value is "/config/bindings.xml". Set this to the value to be located underneath
+	directory "Config Path" set in the game project.
+	-->
+	<!--
+	<string path='pathSavedBindings'>/config/bindings.xml</string>
+	-->
+	
+	
+	<!--
+	Default value for EnableGI parameter in cameras. Camera, CameraDirector and
+	ECBehaviorCamera use this value as default value for the EnabledGI property.
+	
+	If true enables global illumination (GI) if supported.
+	
+	This parameter exists since version 1.5 . The default value is false to be
+	consistent with version prior to 1.5 . Since version 1.5 new created projects
+	have this value set to true. You have to set this value to true here to change
+	the default behavior of all cameras created without having to do it manually
+	-->
+	<boolean path='defaultEnableGI'>true</boolean>
+	
+	
+	<!--
+	Default value for EnableAuralization parameter in microphones. Microphone and
+	CameraDirector use this value as default value for the EnableAuralization property.
+	
+	If true enables auralization if supported.
+	
+	This parameter exists since version 1.23 . The default value is true to be
+	consistent with version prior to 1.23 . Since version 1.23 new created projects
+	have this value set to true. You have to set this value to false here to change
+	the default behavior of all microphones created without having to do it manually
+	-->
+	<boolean path='defaultEnableAuralization'>true</boolean>
+	
+	
+	<!--
+	Scripts are DPI aware.
+	
+	If true scripts are DPI aware and apply scaling properly. If false the engine
+	modules apply the scaling making DPI changes transparent. Default value is false.
+	-->
+	<!--
+	<boolean path='dpiAware'>false</boolean>
+	-->
+	
+	
+	<!--
+	List of directories to load XML element classes from.
+	
+	Used by BaseGameApp.createAndAddXmlElementClasses() to load XML element classes (.deeclass).
+	Using XML element classes is faster than creating element classes using script code manually.
+	-->
+	<list path='xmlElementClassDirectories'>
+		<string>/content/models</string>
+	</list>
+	
+	
+	<!--
+	Set the application state machine to load. This parameter is used by GABehaviorStateMachine.
+	-->
+	<string path='appBehavior/stateMachine/path'>/content/stateMachines/game.desm</string>
+	
+	<!--
+	If something goes wrong with the state machine you can enable debug logging
+	-->
+	<!-- <string path='appBehavior/stateMachine/debug'>SM-Game</string> -->
+</parameterTree>

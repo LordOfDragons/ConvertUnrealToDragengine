@@ -1,0 +1,33 @@
+namespace MyGame
+
+pin Dragengine
+
+
+/**
+ * Game Application Class.
+ * 
+ * BaseGameApp provides basic starting behavior.
+ */
+class GameApp extends BaseGameApp
+	/**
+	 * Create Game Application.
+	 */
+	func new()
+		// For configuration see "configuration.dept" file. You can set the values also here
+		// or in GAGame.
+	end
+	
+	/**
+	 * \brief Create application behaviors.
+	 * 
+	 * Using application behaviors, this function and the constructor are the only functions
+	 * required for a working application.
+	 */
+	protected func void createAppBehaviors()
+		super.createAppBehaviors()
+		
+		// Add our game application behavior. this handles the game at the highest level and
+		// adds all required behaviors
+		addBehavior(GAGame.new())
+	end
+end

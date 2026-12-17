@@ -1,2 +1,39 @@
 # ConvertUnrealToDragengine
-Convert Unreal to Drag[en]gine
+
+Unreal Editor Python plugin converting an Unreal Engine project (5.x, developed against 5.7) into a
+[Drag[en]gine](https://github.com/LordOfDragons/dragengine) project.
+
+## Installation
+
+1. Copy the [ConvertUnrealToDragengine](ConvertUnrealToDragengine) directory into the `Plugins` directory of your
+   Unreal project (or into `Engine/Plugins`).
+2. Open the project. The plugin enables *Python Editor Script Plugin* and *Editor Scripting Utilities*
+   automatically; restart the editor if asked.
+3. Choose **Tools > Convert To Drag[en]gine...**
+
+The window is built with PySide6, which Unreal does not ship. On first use the plugin offers to install
+`PySide6-Essentials` with the editor's pip into `%LOCALAPPDATA%\ConvertUnrealToDragengine`
+(`~/.config/ConvertUnrealToDragengine` on Linux/macOS). Settings are stored there too.
+
+## Usage
+
+Select the directory to create the project in, the Drag[en]gine version and the content to convert, then press
+**Convert**. Progress and problems are shown in the window and in the Output Log.
+
+## Status
+
+Implemented: UI, settings, conversion pipeline, scanning of the Unreal project, and creation of the Drag[en]gine
+project skeleton (`.degp`, `.degd`, `.gitignore`, data and cache directories) populated from the IGDE
+"DragonScript: Basic Project" template, a copy of which is bundled in `Resources/Templates/dscriptBasic`.
+The per-asset-type converters (textures, materials, meshes, animations, sounds, levels, blueprints) are registered as
+placeholder steps in `steps/__init__.py` and report what they skip.
+
+## Development
+
+The code not depending on the editor is covered by unit tests:
+
+    cd ConvertUnrealToDragengine
+    python -m unittest discover -s Tests
+
+To add a converter derive from `pipeline.Step`, add it to `steps.default_steps()` and write files below
+`settings.data_path`. Keep `import unreal` out of modules the tests import (see `ue_compat.py`).
