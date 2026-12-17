@@ -67,8 +67,8 @@ bool FConversionManager::Initialize(const FString& OutputDirectory, DragengineLi
 
 	AssetExporter = MakeUnique<FAssetExporter>(*Context);
 	ElementClassGen = MakeUnique<FElementClassGenerator>(*Context, EngineLibrary->GetEngine());
-	SkinGen = MakeUnique<FSkinGenerator>(*Context, EngineLibrary->GetInternalEngine());
-	RigGen = MakeUnique<FRigGenerator>(*Context, EngineLibrary->GetInternalEngine());
+	SkinGen = MakeUnique<FSkinGenerator>(*Context, EngineLibrary->GetEngine());
+	RigGen = MakeUnique<FRigGenerator>(*Context, EngineLibrary->GetEngine());
 	AnimatorGen = MakeUnique<FAnimatorGenerator>(*Context);
 	AnimGen = MakeUnique<FAnimationGenerator>(*Context, EngineLibrary->GetEngine());
 	ModelGen = MakeUnique<FModelGenerator>(*Context, EngineLibrary->GetEngine());

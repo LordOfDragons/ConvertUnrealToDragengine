@@ -4,44 +4,57 @@
 
 #include "CoreMinimal.h"
 #include "ConversionContext.h"
+#include "DEBridge.h"
 
 class USkeletalMesh;
 class USkeleton;
-class deEngine;
-class deRig;
+struct FReferenceSkeleton;
+
+namespace DEBridge {
+	class Engine;
+	typedef void* RigHandle;
+}
+
+// Builder for rigs from reference skeletons
+class FRigBuilder : public DEBridge::RigBuilder
+{
+public:
+	FRigBuilder(const FReferenceSkeleton* RefSkel, FConversionContext& Ctx)
+		: RefSkeleton(RefSkel), Context(Ctx) {}
+	
+	void BuildRig(void* rig) override;
+	
+private:
+	const FReferenceSkeleton* RefSkeleton;
+	FConversionContext& Context;
+};
 
 /**
  * Generates Drag[en]gine .derig files from Unreal skeletal meshes.
- * Uses deRigBuilder to create rigs and deRigManager to save them.
+ * Uses DEBridge to safely create rigs with proper memory allocation.
  */
 class CONVERTUNREALTODRAGENGINE_API FRigGenerator
 {
 public:
-	FRigGenerator(FConversionContext& InContext, deEngine* InEngine);
+	FRigGenerator(FConversionContext& InContext, DEBridge::Engine* InEngine);
 	~FRigGenerator();
 
 	/**
 	 * Generate a .derig file from a skeletal mesh.
-	 * Uses deRigBuilder to construct the rig programmatically.
+	 * Uses DEBridge::RigBuilder to construct the rig programmatically.
 	 */
 	bool GenerateFromSkeletalMesh(USkeletalMesh* SkeletalMesh, const FString& OutputPath);
 
 	/**
 	 * Generate a .derig file from a skeleton asset.
-	 * Uses deRigBuilder to construct the rig programmatically.
+	 * Uses DEBridge::RigBuilder to construct the rig programmatically.
 	 */
 	bool GenerateFromSkeleton(USkeleton* Skeleton, const FString& OutputPath);
 
 	const FString& GetLastError() const { return LastError; }
 
-	/**
-	 * Build rig structure from Unreal skeleton.
-	 * Called by deRigBuilder implementation.
-	 */
-	void BuildRig(deRig* Rig, const struct FReferenceSkeleton& RefSkeleton);
-
 private:
 	FConversionContext& Context;
-	deEngine* Engine;
+	DEBridge::Engine* Engine;
 	FString LastError;
 };

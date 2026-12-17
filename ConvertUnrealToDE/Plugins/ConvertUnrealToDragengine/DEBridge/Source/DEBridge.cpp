@@ -17,10 +17,26 @@
 #include <dragengine/resources/animation/deAnimation.h>
 #include <dragengine/resources/animation/deAnimationBuilder.h>
 #include <dragengine/resources/animation/deAnimationManager.h>
+#include <dragengine/resources/rig/deRig.h>
+#include <dragengine/resources/rig/deRigBuilder.h>
+#include <dragengine/resources/rig/deRigManager.h>
+#include <dragengine/resources/rig/deRigBone.h>
+#include <dragengine/resources/skin/deSkin.h>
+#include <dragengine/resources/skin/deSkinBuilder.h>
+#include <dragengine/resources/skin/deSkinManager.h>
+#include <dragengine/resources/skin/deSkinTexture.h>
+#include <dragengine/resources/skin/property/deSkinProperty.h>
+#include <dragengine/resources/skin/property/deSkinPropertyValue.h>
+#include <dragengine/resources/skin/property/deSkinPropertyColor.h>
+#include <dragengine/resources/skin/property/deSkinPropertyImage.h>
 #include <dragengine/systems/deInputSystem.h>
 #include <dragengine/systems/deModuleSystem.h>
+#include <dragengine/systems/dePhysicsSystem.h>
+#include <dragengine/systems/deGraphicSystem.h>
 #include <dragengine/systems/modules/model/deBaseModelModule.h>
 #include <dragengine/systems/modules/animation/deBaseAnimationModule.h>
+#include <dragengine/systems/modules/rig/deBaseRigModule.h>
+#include <dragengine/systems/modules/skin/deBaseSkinModule.h>
 #include <dragengine/resources/deFileResourceManager.h>
 #include <dragengine/filesystem/deVirtualFileSystem.h>
 #include <dragengine/common/exceptions.h>
@@ -75,6 +91,41 @@ namespace DEBridge
 			builder->BuildAnimation(static_cast<void*>(animation));
 		}
 	};
+
+	// Adapter class: bridges DEBridge::RigBuilder to deRigBuilder
+	class RigBuilderAdapter : public deRigBuilder
+	{
+	private:
+		RigBuilder* builder;
+		
+	public:
+		RigBuilderAdapter(RigBuilder* b) : builder(b) {}
+		
+		void BuildRig(deRig* rig) override
+		{
+			// Call DEBridge builder (which calls DEBridge helpers)
+			builder->BuildRig(static_cast<void*>(rig));
+		}
+	};
+
+	// Adapter class: bridges DEBridge::SkinBuilder to deSkinBuilder
+	class SkinBuilderAdapter : public deSkinBuilder
+	{
+	private:
+		SkinBuilder* builder;
+		
+	public:
+		SkinBuilderAdapter(SkinBuilder* b) : builder(b) {}
+		
+		void BuildSkin(deSkin* skin) override
+		{
+			// Call DEBridge builder (which calls DEBridge helpers)
+			builder->BuildSkin(static_cast<void*>(skin));
+		}
+	};
+
+	// Temporary storage for textures being built (keeps Ref alive until FinalizeTexture)
+	thread_local std::map<void*, deSkinTexture::Ref> g_pendingTextures;
 
 	// Engine implementation
 	class Engine::Impl
@@ -291,6 +342,16 @@ namespace DEBridge
 	void* Engine::GetAnimationManager() const
 	{
 		return pImpl->engine ? pImpl->engine->GetAnimationManager() : nullptr;
+	}
+
+	void* Engine::GetRigManager() const
+	{
+		return pImpl->engine ? pImpl->engine->GetRigManager() : nullptr;
+	}
+
+	void* Engine::GetSkinManager() const
+	{
+		return pImpl->engine ? pImpl->engine->GetSkinManager() : nullptr;
 	}
 
 	void* Engine::GetVirtualFileSystem() const
@@ -967,6 +1028,393 @@ namespace DEBridge
 		{
 			deAnimation* deanim = static_cast<deAnimation*>(animation);
 			deanim->FreeReference();
+		}
+	}
+
+	// Rig implementation - uses manager with builder pattern
+	Rig::RigHandle Rig::Create(Engine* engine, const char* vfsPath, RigBuilder* builder)
+	{
+		try
+		{
+			if (!engine || !builder)
+			{
+				SetLastError("Null engine or builder in Rig::Create");
+				return nullptr;
+			}
+
+			deEngine* de = engine->GetInternalEngine();
+			if (!de)
+			{
+				SetLastError("Engine not initialized");
+				return nullptr;
+			}
+
+			RigBuilderAdapter adapter(builder);
+			deRigManager& rigMgr = *de->GetRigManager();
+
+			// CreateRig calls adapter.BuildRig() from DEBridge context
+			deRig::Ref rig = rigMgr.CreateRig(vfsPath, adapter);
+			
+			// AddReference to keep alive beyond this scope
+			rig->AddReference();
+			return static_cast<RigHandle>(rig.operator->());
+		}
+		catch (const deException& e)
+		{
+			SetLastError(e.GetDescription().GetString());
+			return nullptr;
+		}
+		catch (...)
+		{
+			SetLastError("Unknown exception in Rig::Create");
+			return nullptr;
+		}
+	}
+
+	void Rig::AddBone(RigHandle rig, const RigBone& bone)
+	{
+		if (!rig)
+		{
+			SetLastError("Null rig in AddBone");
+			return;
+		}
+
+		try
+		{
+			deRig* derig = static_cast<deRig*>(rig);
+			
+			// Create bone with standard allocator
+			deRigBone::Ref rigBone = deRigBone::Ref::New(bone.name);
+			rigBone->SetParent(bone.parentIndex);
+			rigBone->SetPosition(decVector(bone.px, bone.py, bone.pz));
+			rigBone->SetRotation(decVector(bone.rx, bone.ry, bone.rz));
+			rigBone->SetMass(bone.mass);
+			rigBone->SetDynamic(bone.dynamic);
+			
+			derig->AddBone(std::move(rigBone));
+		}
+		catch (const deException& e)
+		{
+			SetLastError(e.GetDescription().GetString());
+		}
+		catch (...)
+		{
+			SetLastError("Unknown exception in AddBone");
+		}
+	}
+
+	void Rig::SetRootBone(RigHandle rig, int boneIndex)
+	{
+		if (!rig)
+		{
+			SetLastError("Null rig in SetRootBone");
+			return;
+		}
+
+		try
+		{
+			deRig* derig = static_cast<deRig*>(rig);
+			derig->SetRootBone(boneIndex);
+		}
+		catch (const deException& e)
+		{
+			SetLastError(e.GetDescription().GetString());
+		}
+		catch (...)
+		{
+			SetLastError("Unknown exception in SetRootBone");
+		}
+	}
+
+	void Rig::Prepare(RigHandle rig)
+	{
+		if (!rig)
+		{
+			SetLastError("Null rig in Prepare");
+			return;
+		}
+
+		try
+		{
+			deRig* derig = static_cast<deRig*>(rig);
+			derig->Prepare();
+		}
+		catch (const deException& e)
+		{
+			SetLastError(e.GetDescription().GetString());
+		}
+		catch (...)
+		{
+			SetLastError("Unknown exception in Prepare");
+		}
+	}
+
+	void Rig::Save(Engine* engine, RigHandle rig, const char* vfsPath)
+	{
+		try
+		{
+			if (!engine || !rig)
+			{
+				SetLastError("Null engine or rig in Rig::Save");
+				return;
+			}
+
+			deEngine* de = engine->GetInternalEngine();
+			if (!de)
+			{
+				SetLastError("Engine not initialized");
+				return;
+			}
+
+			deRig* derig = static_cast<deRig*>(rig);
+			deRigManager& rigMgr = *de->GetRigManager();
+			dePhysicsSystem* physicsSystem = de->GetPhysicsSystem();
+			
+			if (!physicsSystem)
+			{
+				SetLastError("Physics system not available");
+				return;
+			}
+
+			deBaseRigModule* rigModule = (deBaseRigModule*)physicsSystem->GetActiveModule();
+			if (!rigModule)
+			{
+				SetLastError("No active rig module in physics system");
+				return;
+			}
+
+			decBaseFileWriter::Ref writer = rigMgr.OpenFileForWriting(
+				*de->GetVirtualFileSystem(), vfsPath);
+			rigModule->SaveRig(*writer, *derig);
+		}
+		catch (const deException& e)
+		{
+			SetLastError(e.GetDescription().GetString());
+		}
+		catch (...)
+		{
+			SetLastError("Unknown exception in Rig::Save");
+		}
+	}
+
+	void Rig::Release(RigHandle rig)
+	{
+		if (rig)
+		{
+			deRig* derig = static_cast<deRig*>(rig);
+			derig->FreeReference();
+		}
+	}
+
+	// Skin implementation - uses manager with builder pattern
+	Skin::SkinHandle Skin::Create(Engine* engine, const char* vfsPath, SkinBuilder* builder)
+	{
+		try
+		{
+			if (!engine || !builder)
+			{
+				SetLastError("Null engine or builder in Skin::Create");
+				return nullptr;
+			}
+
+			deEngine* de = engine->GetInternalEngine();
+			if (!de)
+			{
+				SetLastError("Engine not initialized");
+				return nullptr;
+			}
+
+			SkinBuilderAdapter adapter(builder);
+			deSkinManager& skinMgr = *de->GetSkinManager();
+
+			// CreateSkin calls adapter.BuildSkin() from DEBridge context
+			deSkin::Ref skin = skinMgr.CreateSkin(vfsPath, adapter);
+			
+			// AddReference to keep alive beyond this scope
+			skin->AddReference();
+			return static_cast<SkinHandle>(skin.operator->());
+		}
+		catch (const deException& e)
+		{
+			SetLastError(e.GetDescription().GetString());
+			return nullptr;
+		}
+		catch (...)
+		{
+			SetLastError("Unknown exception in Skin::Create");
+			return nullptr;
+		}
+	}
+
+	void* Skin::BeginTexture(SkinHandle skin, const char* textureName)
+	{
+		if (!skin)
+		{
+			SetLastError("Null skin in BeginTexture");
+			return nullptr;
+		}
+
+		try
+		{
+			// Create texture with standard allocator
+			deSkinTexture::Ref texture = deSkinTexture::Ref::New(textureName);
+			void* ptr = texture.operator->();
+			
+			// Store in pending map to keep alive
+			g_pendingTextures[ptr] = std::move(texture);
+			
+			return ptr;
+		}
+		catch (const deException& e)
+		{
+			SetLastError(e.GetDescription().GetString());
+			return nullptr;
+		}
+		catch (...)
+		{
+			SetLastError("Unknown exception in BeginTexture");
+			return nullptr;
+		}
+	}
+
+	void Skin::AddProperty(void* texture, const SkinProperty& property)
+	{
+		if (!texture)
+		{
+			SetLastError("Null texture in AddProperty");
+			return;
+		}
+
+		try
+		{
+			deSkinTexture* skinTex = static_cast<deSkinTexture*>(texture);
+			
+			switch (property.type)
+			{
+			case SkinPropertyType::Color:
+				{
+					deSkinPropertyColor::Ref colorProp = deSkinPropertyColor::Ref::New(property.name);
+					colorProp->SetColor(decColor(property.r, property.g, property.b, property.a));
+					skinTex->AddProperty(std::move(colorProp));
+				}
+				break;
+				
+			case SkinPropertyType::Value:
+				{
+					deSkinPropertyValue::Ref valueProp = deSkinPropertyValue::Ref::New(property.name);
+					valueProp->SetValue(property.value);
+					skinTex->AddProperty(std::move(valueProp));
+				}
+				break;
+				
+			case SkinPropertyType::Image:
+				{
+					deSkinPropertyImage::Ref imageProp = deSkinPropertyImage::Ref::New(property.name);
+					imageProp->SetPath(property.imagePath);
+					skinTex->AddProperty(std::move(imageProp));
+				}
+				break;
+			}
+		}
+		catch (const deException& e)
+		{
+			SetLastError(e.GetDescription().GetString());
+		}
+		catch (...)
+		{
+			SetLastError("Unknown exception in AddProperty");
+		}
+	}
+
+	void Skin::FinalizeTexture(SkinHandle skin, void* texture)
+	{
+		if (!skin || !texture)
+		{
+			SetLastError("Null skin or texture in FinalizeTexture");
+			return;
+		}
+
+		try
+		{
+			deSkin* deskin = static_cast<deSkin*>(skin);
+			
+			// Find texture in pending map
+			auto it = g_pendingTextures.find(texture);
+			if (it != g_pendingTextures.end())
+			{
+				// Add to skin and remove from pending map
+				deskin->AddTexture(std::move(it->second));
+				g_pendingTextures.erase(it);
+			}
+			else
+			{
+				SetLastError("Texture not found in pending map");
+			}
+		}
+		catch (const deException& e)
+		{
+			SetLastError(e.GetDescription().GetString());
+		}
+		catch (...)
+		{
+			SetLastError("Unknown exception in FinalizeTexture");
+		}
+	}
+
+	void Skin::Save(Engine* engine, SkinHandle skin, const char* vfsPath)
+	{
+		try
+		{
+			if (!engine || !skin)
+			{
+				SetLastError("Null engine or skin in Skin::Save");
+				return;
+			}
+
+			deEngine* de = engine->GetInternalEngine();
+			if (!de)
+			{
+				SetLastError("Engine not initialized");
+				return;
+			}
+
+			deSkin* deskin = static_cast<deSkin*>(skin);
+			deSkinManager& skinMgr = *de->GetSkinManager();
+			deGraphicSystem* graphicSystem = de->GetGraphicSystem();
+			
+			if (!graphicSystem)
+			{
+				SetLastError("Graphic system not available");
+				return;
+			}
+
+			deBaseSkinModule* skinModule = (deBaseSkinModule*)graphicSystem->GetActiveModule();
+			if (!skinModule)
+			{
+				SetLastError("No active skin module in graphic system");
+				return;
+			}
+
+			decBaseFileWriter::Ref writer = skinMgr.OpenFileForWriting(
+				*de->GetVirtualFileSystem(), vfsPath);
+			skinModule->SaveSkin(*writer, *deskin);
+		}
+		catch (const deException& e)
+		{
+			SetLastError(e.GetDescription().GetString());
+		}
+		catch (...)
+		{
+			SetLastError("Unknown exception in Skin::Save");
+		}
+	}
+
+	void Skin::Release(SkinHandle skin)
+	{
+		if (skin)
+		{
+			deSkin* deskin = static_cast<deSkin*>(skin);
+			deskin->FreeReference();
 		}
 	}
 

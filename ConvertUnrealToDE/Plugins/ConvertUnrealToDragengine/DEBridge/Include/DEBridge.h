@@ -30,6 +30,8 @@ namespace DEBridge
 		bool IsRunning() const;
 		void* GetModelManager() const;
 		void* GetAnimationManager() const;
+		void* GetRigManager() const;
+		void* GetSkinManager() const;
 		void* GetVirtualFileSystem() const;
 
 		// Get internal deEngine pointer (for components that need direct access)
@@ -64,6 +66,26 @@ namespace DEBridge
 	public:
 		virtual ~AnimationBuilder() = default;
 		virtual void BuildAnimation(void* animation) = 0;  // animation is deAnimation*, called from DEBridge
+	};
+
+	// Rig builder interface - BuildRig is called from DEBridge context via rig manager
+	// IMPORTANT: Do NOT call Drag[en]gine new/allocation APIs directly in BuildRig
+	// Instead, call DEBridge helper functions to ensure allocations use standard allocators
+	class DEBRIDGE_API RigBuilder
+	{
+	public:
+		virtual ~RigBuilder() = default;
+		virtual void BuildRig(void* rig) = 0;  // rig is deRig*, called from DEBridge
+	};
+
+	// Skin builder interface - BuildSkin is called from DEBridge context via skin manager
+	// IMPORTANT: Do NOT call Drag[en]gine new/allocation APIs directly in BuildSkin
+	// Instead, call DEBridge helper functions to ensure allocations use standard allocators
+	class DEBRIDGE_API SkinBuilder
+	{
+	public:
+		virtual ~SkinBuilder() = default;
+		virtual void BuildSkin(void* skin) = 0;  // skin is deSkin*, called from DEBridge
 	};
 
 	// Simple geometry data structures (POD - safe across DLL boundary)
@@ -156,6 +178,78 @@ namespace DEBridge
 		// Save and release
 		static void Save(Engine* engine, AnimationHandle animation, const char* vfsPath);
 		static void Release(AnimationHandle animation);
+	};
+
+	// Rig data structures
+	struct RigBone
+	{
+		const char* name;
+		int parentIndex;
+		float px, py, pz;        // position
+		float rx, ry, rz;        // rotation (euler angles in radians)
+		float mass;
+		bool dynamic;
+	};
+
+	// Rig management
+	class DEBRIDGE_API Rig
+	{
+	public:
+		typedef void* RigHandle;
+		
+		// Create rig using builder - rig manager calls builder->BuildRig() from DEBridge context
+		static RigHandle Create(Engine* engine, const char* vfsPath, RigBuilder* builder);
+		
+		// Helper functions to call FROM builder callback - these execute in DEBridge with standard allocators
+		static void AddBone(RigHandle rig, const RigBone& bone);
+		static void SetRootBone(RigHandle rig, int boneIndex);
+		static void Prepare(RigHandle rig);  // Calculate matrices
+		
+		// Save and release
+		static void Save(Engine* engine, RigHandle rig, const char* vfsPath);
+		static void Release(RigHandle rig);
+	};
+
+	// Skin data structures
+	enum class SkinPropertyType
+	{
+		Color,
+		Value,
+		Image
+	};
+
+	struct SkinProperty
+	{
+		const char* name;
+		SkinPropertyType type;
+		
+		// For Color type
+		float r, g, b, a;
+		
+		// For Value type
+		float value;
+		
+		// For Image type
+		const char* imagePath;
+	};
+
+	// Skin management
+	class DEBRIDGE_API Skin
+	{
+	public:
+		typedef void* SkinHandle;
+		
+		// Create skin using builder - skin manager calls builder->BuildSkin() from DEBridge context
+		static SkinHandle Create(Engine* engine, const char* vfsPath, SkinBuilder* builder);
+		
+		// Helper functions to call FROM builder callback - these execute in DEBridge with standard allocators
+		static void* BeginTexture(SkinHandle skin, const char* textureName);  // Returns deSkinTexture*
+		static void AddProperty(void* texture, const SkinProperty& property);  // texture is deSkinTexture*
+		static void FinalizeTexture(SkinHandle skin, void* texture);  // Adds texture to skin
+		
+		// Save and release
+		static void Save(Engine* engine, SkinHandle skin, const char* vfsPath);
+		static void Release(SkinHandle skin);
 	};
 
 	// Utility functions for exception handling
