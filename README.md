@@ -35,7 +35,16 @@ understood, other nodes are reported as warnings. Metallic is converted to color
 needs Pillow, which is offered for installation like PySide6. Textures no skin references are converted whole to
 `.png` at their original path.
 
-The converters for meshes, animations, sounds, levels and blueprints, and cube and volume textures, are
+Static meshes become `.demodel` files and skeletal meshes `.demodel` plus `.derig` files, again at their original
+project local path. The mesh is read with the Geometry Script plugin (enabled by the plugin): positions, triangles,
+corner normals and texture coordinates (UV channel 0), material slots as model textures, and for skeletal meshes the
+bones and skin weights. Unreal (X forward, Y right, Z up, centimeters) is converted to Drag[en]gine (X right, Y up,
+Z forward, meters). Only the highest quality LOD is converted. The `.derig` holds the skeleton and, from the physics
+asset, the collision shapes, mass, dynamic state and constraints. The physics asset is read from its text export since
+its bodies are not exposed to Python. Convex shapes become hulls (their vertices, transform baked in) and only the first
+texture coordinate set is kept.
+
+The converters for animations, sounds, levels and blueprints, and cube and volume textures, are
 registered as placeholder steps in `steps/__init__.py` and report what they skip.
 
 ## Development

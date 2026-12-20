@@ -75,6 +75,8 @@ class TemplateTests(unittest.TestCase):
             release = project_xml.findall("profile")[1]
             self.assertEqual(release.findtext("title"), "My Game")
             self.assertEqual(release.findtext("aliasIdentifier"), "mygame")
+            self.assertRegex(release.findtext("identifier"),
+                             r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
             self.assertIn("<gameDescription>line1<br/>A &amp; B</gameDescription>",
                           (settings.project_dir / "project.xml").read_text())
             self.assertEqual(release.findtext("delgaPath"), "distribute/My Game.delga")

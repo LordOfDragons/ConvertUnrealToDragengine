@@ -74,3 +74,5 @@ Plugins/**/Intermediate/*
 DerivedDataCache/*
 
 dist/*
+*.pyc
+__pycache__

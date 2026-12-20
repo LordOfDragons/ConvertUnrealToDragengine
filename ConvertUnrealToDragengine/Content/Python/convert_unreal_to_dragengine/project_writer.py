@@ -81,7 +81,7 @@ def apply_template(settings: ConversionSettings, template_dir: Optional[Path] = 
     root = template_dir or TEMPLATE_DIR
     project_dir = settings.project_dir.resolve()
     data_path = settings.data_path.resolve()
-    game_id = uuid.uuid4().hex
+    game_id = str(uuid.uuid4())
     alias_id = game_alias_id(settings.project_name)
 
     values = {
