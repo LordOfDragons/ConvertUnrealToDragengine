@@ -99,6 +99,19 @@ def rotation_to_de(m: Matrix3) -> Matrix3:
     return mat_mul(mat_mul(_P, m), transpose(_P))
 
 
+def rebase_to_rest(
+    rest_rotation: Matrix3, rest_position: Vec3, pose_rotation: Matrix3, pose_position: Vec3
+) -> Tuple[Matrix3, Vec3]:
+    """Delta of an absolute bone pose relative to the rig rest pose.
+
+    Drag[en]gine applies a keyframe as a delta on top of the rig bone rest transform, so the final
+    local transform is rest(delta(p)). Solving for the delta gives delta = rest^-1 * pose.
+    """
+    inverse = transpose(rest_rotation)
+    diff = tuple(pose_position[i] - rest_position[i] for i in range(3))
+    return mat_mul(inverse, pose_rotation), mat_vec(inverse, diff)
+
+
 def matrix_from_euler(rx: float, ry: float, rz: float) -> Matrix3:
     """Drag[en]gine decMatrix::SetRotation for euler angles in radians."""
     a, b = math.sin(rx), math.cos(rx)

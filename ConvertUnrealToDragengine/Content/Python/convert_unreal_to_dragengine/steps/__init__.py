@@ -3,6 +3,7 @@
 from typing import List
 
 from ..pipeline import Step
+from .animations import AnimationConversionStep
 from .asset_discovery import AssetDiscoveryStep
 from .materials import MaterialConversionStep
 from .meshes import SkeletalMeshConversionStep, StaticMeshConversionStep
@@ -21,8 +22,9 @@ def default_steps() -> List[Step]:
                               ("TextureCube", "VolumeTexture", "TextureRenderTarget2D")),
         StaticMeshConversionStep(),
         SkeletalMeshConversionStep(),
-        PendingConversionStep("Convert animations", "convert_animations",
-                              ("AnimSequence", "AnimMontage", "BlendSpace", "AnimBlueprint")),
+        AnimationConversionStep(),
+        PendingConversionStep("Convert montages, blend spaces and animation blueprints", "convert_animations",
+                              ("AnimMontage", "BlendSpace", "AnimBlueprint")),
         PendingConversionStep("Convert sounds", "convert_sounds", ("SoundWave", "SoundCue")),
         PendingConversionStep("Convert levels", "convert_levels", ("World",)),
         PendingConversionStep("Convert blueprints", "convert_blueprints", ("Blueprint",)),
