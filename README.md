@@ -39,13 +39,25 @@ Static meshes become `.demodel` files and skeletal meshes `.demodel` plus `.deri
 project local path. The mesh is read with the Geometry Script plugin (enabled by the plugin): positions, triangles,
 corner normals and texture coordinates (UV channel 0), material slots as model textures, and for skeletal meshes the
 bones and skin weights. Unreal (X forward, Y right, Z up, centimeters) is converted to Drag[en]gine (X right, Y up,
-Z forward, meters). Only the highest quality LOD is converted. The `.derig` holds the skeleton and, from the physics
+Z forward, meters). All LOD levels are converted into the `.demodel`. The `.derig` holds the skeleton and, from the physics
 asset, the collision shapes, mass, dynamic state and constraints. The physics asset is read from its text export since
 its bodies are not exposed to Python. Convex shapes become hulls (their vertices, transform baked in) and only the first
 texture coordinate set is kept.
 
-The converters for animations, sounds, levels and blueprints, and cube and volume textures, are
-registered as placeholder steps in `steps/__init__.py` and report what they skip.
+Animation sequences become `.deanim` files at their original project local path, with keys made relative to the
+rig rest pose as Drag[en]gine expects. Blend spaces become `.deanimator` files. Each blend sample is a sub animator
+pointing at the clip's `.deanim`, and the blend is a chain of links whose curves ramp between neighbouring samples. The
+input controller is named after the blend space axis. 2D blend spaces are converted as rows: each row of constant
+vertical value is a 1D animator, and the parent blends the rows along the vertical controller. Grid layouts are
+interpolated exactly, uneven layouts only approximately. Montages and animation blueprints are not converted and are
+reported as skipped.
+
+Sound waves are exported from Unreal and encoded to Ogg Vorbis `.ogg` files with `soundfile`, which the plugin
+installs per user on first use. Every wave is stored as audio, including pure tones. Sound cues become `.desynth`
+synthesizers: modulators multiply their volume and pitch ranges down the graph, mixer inputs become additive sources,
+and looping nodes set looping on their sources. Nodes without a Drag[en]gine equivalent (for example random or delay)
+skip the cue with a warning. Levels and blueprints, and cube and volume textures, are registered as placeholder steps
+in `steps/__init__.py` and report what they skip.
 
 ## Development
 

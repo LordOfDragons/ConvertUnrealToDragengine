@@ -113,7 +113,6 @@ class ImageJob:
     channel: str = "rgb"
     invert: bool = False
     scale: Tuple[float, ...] = (1.0,)
-    flip_green: bool = False
     base_const: Optional[Tuple[float, ...]] = None  # gamma encoded color used if texture is absent
     texture2: Optional[TextureRef] = None  # metallic texture
     channel2: str = "r"
@@ -180,9 +179,8 @@ def _color_const(signal: Signal) -> Tuple[float, ...]:
 
 
 class _Planner:
-    def __init__(self, desc: MaterialDesc, flip_normal_green: bool):
+    def __init__(self, desc: MaterialDesc):
         self.desc = desc
-        self.flip_normal_green = flip_normal_green
         self.base_rel = asset_paths.package_to_rel_path(desc.package)
         self.plan = SkinPlan(self.base_rel + ".deskin", warnings=list(desc.warnings))
 
@@ -338,8 +336,8 @@ class _Planner:
                 self.add("value", "transparency", (min(max(signal.scale(1)[0], 0.0), 1.0),))
 
 
-def plan_skin(desc: MaterialDesc, flip_normal_green: bool = False) -> SkinPlan:
-    return _Planner(desc, flip_normal_green).run()
+def plan_skin(desc: MaterialDesc) -> SkinPlan:
+    return _Planner(desc).run()
 
 
 # Skin xml
