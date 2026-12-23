@@ -144,3 +144,17 @@ def quaternion_to_de_euler(x: float, y: float, z: float, w: float) -> Vec3:
 
 def rotator_to_de_euler(pitch: float, yaw: float, roll: float) -> Vec3:
     return quaternion_to_de_euler(*rotator_to_quaternion(pitch, yaw, roll))
+
+
+# flips local X and Z: the light shines along its local +Z, the sun lies in the opposite direction
+_TOWARD_SUN: Matrix3 = ((-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, -1.0))
+
+
+def directional_light_orientation(pitch: float, yaw: float, roll: float) -> Vec3:
+    """Euler degrees of a sun layer for an Unreal directional light rotator.
+
+    The sun layer takes the direction toward the sun as its local +Z. Unreal lights shine along their forward
+    axis, so the toward-sun frame is the light frame turned by 180 degrees around Y.
+    """
+    light = rotation_to_de(quaternion_to_matrix(*rotator_to_quaternion(pitch, yaw, roll)))
+    return euler_from_matrix(mat_mul(light, _TOWARD_SUN))

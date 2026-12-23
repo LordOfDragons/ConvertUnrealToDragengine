@@ -6,6 +6,7 @@ from ..pipeline import Step
 from .animations import AnimationConversionStep
 from .animators import AnimatorConversionStep
 from .asset_discovery import AssetDiscoveryStep
+from .levels import LevelConversionStep
 from .materials import MaterialConversionStep
 from .meshes import SkeletalMeshConversionStep, StaticMeshConversionStep
 from .pending import PendingConversionStep
@@ -29,6 +30,6 @@ def default_steps() -> List[Step]:
         PendingConversionStep("Convert montages and animation blueprints", "convert_animations",
                               ("AnimMontage", "AnimBlueprint")),
         SoundConversionStep(),
-        PendingConversionStep("Convert levels", "convert_levels", ("World",)),
+        LevelConversionStep(),
         PendingConversionStep("Convert blueprints", "convert_blueprints", ("Blueprint",)),
     ]

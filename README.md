@@ -56,8 +56,18 @@ Sound waves are exported from Unreal and encoded to Ogg Vorbis `.ogg` files with
 installs per user on first use. Every wave is stored as audio, including pure tones. Sound cues become `.desynth`
 synthesizers: modulators multiply their volume and pitch ranges down the graph, mixer inputs become additive sources,
 and looping nodes set looping on their sources. Nodes without a Drag[en]gine equivalent (for example random or delay)
-skip the cue with a warning. Levels and blueprints, and cube and volume textures, are registered as placeholder steps
-in `steps/__init__.py` and report what they skip.
+skip the cue with a warning.
+
+Levels become `.deworld` files. Each placed actor is an object of an element class named `UE_<ActorClass>`. Generic
+elements use base class `GenericBehaviorElement`, and only Pawn and Character actors use `Actor`. Actors of one class
+with different components get separate element classes (`_2`, `_3`, ...). Element classes are written as `.deeclass`
+to `content/models/elements`, which the template scans. Static and skeletal meshes, point and spot lights, audio
+components, cameras, reflection captures and Niagara systems are mapped to behaviors. Niagara systems become `.depemit`
+with default parameters and no skin. A DirectionalLight and a SkyLight both become the world's single sky: the first
+DirectionalLight gets a generated `.desky` with a sun layer (and the SkyLight intensity as background), otherwise the
+first SkyLight uses the default sky. Further lights of these kinds are skipped with a warning. Unmappable components are
+skipped with a warning, BSP brushes are ignored, and Blueprints are flattened through their instance components.
+Blueprints and cube and volume textures are registered as placeholder steps in `steps/__init__.py`.
 
 ## Development
 
