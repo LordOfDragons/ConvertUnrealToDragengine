@@ -198,8 +198,10 @@ class _Trace:
 def texture_ref(texture, param: str, warn) -> Optional[TextureRef]:
     if texture is None:
         return None
+    if isinstance(texture, (unreal.TextureCube, unreal.VolumeTexture)):
+        return TextureRef(_package_of(texture), param, bool(_prop(texture, "srgb", True)), layered=True)
     if not isinstance(texture, unreal.Texture2D):
-        warn(f"Texture {texture.get_name()} is not a 2D texture and is skipped.")
+        warn(f"Texture {texture.get_name()} is not a 2D, cube or volume texture and is skipped.")
         return None
     return TextureRef(_package_of(texture), param, bool(_prop(texture, "srgb", True)))
 
@@ -290,13 +292,19 @@ class TextureExporter:
     def close(self) -> None:
         self._dir.cleanup()
 
-    def export(self, ref: TextureRef) -> Path:
-        texture = unreal.EditorAssetLibrary.load_asset(ref.path)
+    def _load(self, package_path: str):
+        texture = unreal.EditorAssetLibrary.load_asset(package_path)
         if texture is None:
-            raise RuntimeError(f"Texture {ref.path} not found")
+            raise RuntimeError(f"Texture {package_path} not found")
+        return texture
 
-        stem = re.sub(r"[^A-Za-z0-9_]", "_", ref.path)
-        png = Path(self._dir.name) / f"{stem}.png"
+    def _temp_path(self, package_path: str, suffix: str) -> Path:
+        stem = re.sub(r"[^A-Za-z0-9_]", "_", package_path)
+        return Path(self._dir.name) / f"{stem}{suffix}"
+
+    def export(self, ref: TextureRef) -> Path:
+        texture = self._load(ref.path)
+        png = self._temp_path(ref.path, ".png")
         if self._run_export(texture, png):
             return png
 
@@ -307,6 +315,13 @@ class TextureExporter:
             Image.open(tga).save(png, "PNG")
             return png
         raise RuntimeError(f"Could not export texture {ref.path}")
+
+    def export_dds(self, package_path: str) -> Path:
+        """Exports cube and volume textures, which have no png form, as dds with all their layers."""
+        dds = self._temp_path(package_path, ".dds")
+        if self._run_export(self._load(package_path), dds):
+            return dds
+        raise RuntimeError(f"Could not export texture {package_path} as dds")
 
     @staticmethod
     def _run_export(texture, path: Path) -> bool:

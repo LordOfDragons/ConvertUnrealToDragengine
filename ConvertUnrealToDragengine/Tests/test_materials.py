@@ -152,5 +152,43 @@ class ImageTests(unittest.TestCase):
         self.assertTrue((self.out / "b.png").is_file())
 
 
+class LayeredTextureTests(unittest.TestCase):
+    def layered(self, path):
+        return mm.TextureRef(path, "", True, layered=True)
+
+    def test_unmodified_cube_texture_is_referenced_as_png3d(self):
+        desc = mm.MaterialDesc("/Game/M_Sky", signals={"base_color": mm.Signal(self.layered("/Game/T/T_Cube"))})
+        plan = mm.plan_skin(desc)
+        prop = props(plan)["color"]
+
+        self.assertEqual(prop.image_rel(), "content/T/T_Cube.png3d")
+        self.assertIsNone(prop.job)
+        images = {n.get("property"): n.text for n in mm.build_skin_xml(plan).iter("image")}
+        self.assertEqual(images["color"], "T/T_Cube.png3d")
+
+    def test_modified_layered_texture_is_skipped_with_warning(self):
+        desc = mm.MaterialDesc("/Game/M_Vol", signals={
+            "ambient_occlusion": mm.Signal(self.layered("/Game/T/T_Vol"), "r"),
+        })
+        plan = mm.plan_skin(desc)
+
+        self.assertNotIn("ambient.occlusion", props(plan))
+        self.assertTrue(any("T_Vol" in w for w in plan.warnings))
+
+    def test_missing_layered_image_is_dropped_after_write(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp)
+            (data / "content" / "T").mkdir(parents=True)
+            (data / "content" / "T" / "T_Cube.png3d").write_bytes(b"")
+            plan = mm.SkinPlan("content/M/M.deskin", [
+                mm.Prop("image", "color", rel_path="content/T/T_Cube.png3d"),
+                mm.Prop("image", "emissivity", rel_path="content/T/T_Missing.png3d"),
+            ])
+            messages = plan.drop_unwritten(data)
+
+        self.assertEqual([p.name for p in plan.properties], ["color"])
+        self.assertTrue(any("T_Missing" in m for m in messages))
+
+
 if __name__ == "__main__":
     unittest.main()

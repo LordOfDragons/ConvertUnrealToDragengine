@@ -67,7 +67,11 @@ with default parameters and no skin. A DirectionalLight and a SkyLight both beco
 DirectionalLight gets a generated `.desky` with a sun layer (and the SkyLight intensity as background), otherwise the
 first SkyLight uses the default sky. Further lights of these kinds are skipped with a warning. Unmappable components are
 skipped with a warning, BSP brushes are ignored, and Blueprints are flattened through their instance components.
-Blueprints and cube and volume textures are registered as placeholder steps in `steps/__init__.py`.
+Cube and volume textures become `.png3d` archives at their original path, one png per layer (the six cube faces in
++X, -X, +Y, -Y, +Z, -Z order, or the volume slices). They are read from a DDS export, so only uncompressed layouts are
+converted and compressed ones are reported as warnings. A material uses a cube or volume texture only when it is used
+unmodified as a plain color, normal, or emissive input. Other uses are skipped with a warning. Blueprints and render
+targets are registered as placeholder steps in `steps/__init__.py`.
 
 ## Development
 

@@ -13,16 +13,17 @@ from .pending import PendingConversionStep
 from .project_skeleton import ProjectSkeletonStep
 from .sounds import SoundConversionStep
 from .textures import TextureConversionStep
+from .volume_textures import VolumeTextureConversionStep
 
 
 def default_steps() -> List[Step]:
     return [
         ProjectSkeletonStep(),
         AssetDiscoveryStep(),
+        VolumeTextureConversionStep(),
         MaterialConversionStep(),
         TextureConversionStep(),
-        PendingConversionStep("Convert cube and volume textures", "convert_textures",
-                              ("TextureCube", "VolumeTexture", "TextureRenderTarget2D")),
+        PendingConversionStep("Convert render targets", "convert_textures", ("TextureRenderTarget2D",)),
         StaticMeshConversionStep(),
         SkeletalMeshConversionStep(),
         AnimationConversionStep(),

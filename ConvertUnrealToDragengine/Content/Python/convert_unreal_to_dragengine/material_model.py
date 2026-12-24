@@ -7,6 +7,7 @@ texturePropertyList.xml. Nothing in here imports unreal so it can be unit tested
 
 import copy
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Dict, Iterator, List, Optional, Tuple
 
 from . import asset_paths, xml_writer
@@ -54,6 +55,7 @@ class TextureRef:
     path: str  # package name of the texture asset
     param: str = ""  # name of the texture parameter in the material, empty if fixed
     srgb: bool = True
+    layered: bool = False  # cube or volume texture, stored as .png3d and usable only unmodified
 
 
 @dataclass
@@ -94,7 +96,7 @@ def apply_parameters(desc: MaterialDesc, scalars: Dict[str, float],
         if signal.texture and signal.texture.param in textures:
             new = textures[signal.texture.param]
             if new is not None:
-                signal.texture = TextureRef(new.path, signal.texture.param, new.srgb)
+                signal.texture = TextureRef(new.path, signal.texture.param, new.srgb, new.layered)
         for index, const in enumerate(signal.consts):
             if const.param in scalars:
                 signal.consts[index] = Const((scalars[const.param],), const.param, const.channel)
@@ -127,6 +129,10 @@ class Prop:
     name: str
     value: Tuple[float, ...] = ()
     job: Optional[ImageJob] = None
+    rel_path: str = ""  # image without a job, its file is written by another step
+
+    def image_rel(self) -> str:
+        return self.job.rel_path if self.job else self.rel_path
 
 
 @dataclass
@@ -142,6 +148,18 @@ class SkinPlan:
         """Removes properties whose image could not be created."""
         self.properties = [p for p in self.properties if not (p.job and p.job.rel_path in rel_paths)]
 
+    def drop_unwritten(self, data_path: Path) -> List[str]:
+        """Removes images without a job that were not written. Returns messages for the dropped ones."""
+        messages = []
+        kept = []
+        for prop in self.properties:
+            if prop.kind == "image" and prop.job is None and not (data_path / prop.rel_path).exists():
+                messages.append(f"{prop.name}: image {prop.rel_path} was not converted, skipped.")
+            else:
+                kept.append(prop)
+        self.properties = kept
+        return messages
+
 
 def _is_neutral(values: Tuple[float, ...], neutral: float = 1.0) -> bool:
     return all(abs(v - neutral) < 1e-4 for v in values)
@@ -152,7 +170,8 @@ def _scale_suffix(scale: Tuple[float, ...]) -> str:
 
 
 def _texture_rel(texture: TextureRef, suffix: str = "") -> str:
-    return asset_paths.package_to_rel_path(texture.path) + suffix + ".png"
+    extension = ".png3d" if texture.layered else ".png"
+    return asset_paths.package_to_rel_path(texture.path) + suffix + extension
 
 
 def _channel_job(signal: Signal, components: int, bake_scale: bool) -> ImageJob:
@@ -178,6 +197,10 @@ def _color_const(signal: Signal) -> Tuple[float, ...]:
     return tuple(encode_gamma(v) for v in signal.scale(3))
 
 
+def _uses_layered(job: ImageJob) -> bool:
+    return (job.texture is not None and job.texture.layered) or (job.texture2 is not None and job.texture2.layered)
+
+
 class _Planner:
     def __init__(self, desc: MaterialDesc):
         self.desc = desc
@@ -185,6 +208,14 @@ class _Planner:
         self.plan = SkinPlan(self.base_rel + ".deskin", warnings=list(desc.warnings))
 
     def add(self, kind: str, name: str, value=(), job: Optional[ImageJob] = None) -> None:
+        if job is not None and _uses_layered(job):
+            # Cube and volume textures are written as .png3d and can only be used unmodified.
+            if job.kind == "copy" and job.texture2 is None:
+                self.plan.properties.append(Prop(kind, name, tuple(value), None, job.rel_path))
+            else:
+                self.plan.warnings.append(
+                    f"{name}: cube or volume texture {job.texture.path} can only be used unmodified, skipped.")
+            return
         self.plan.properties.append(Prop(kind, name, tuple(value), job))
 
     def run(self) -> SkinPlan:
@@ -351,8 +382,8 @@ def build_skin_xml(plan: SkinPlan) -> Element:
     root = element(None, "skin")
     texture = element(root, "texture", name="material")
     for prop in plan.properties:
-        if prop.kind == "image" and prop.job:
-            element(texture, "image", asset_paths.relative_reference(plan.skin_path, prop.job.rel_path),
+        if prop.kind == "image" and prop.image_rel():
+            element(texture, "image", asset_paths.relative_reference(plan.skin_path, prop.image_rel()),
                     property=prop.name)
         elif prop.kind == "value":
             element(texture, "value", _format(prop.value[0]), property=prop.name)

@@ -75,6 +75,8 @@ class MaterialConversionStep(Step):
                     failed.add(job.rel_path)
                     context.warn(f"{package}: could not create {job.rel_path}: {err}")
             plan.drop_jobs(failed)
+            for message in plan.drop_unwritten(data_path):
+                context.warn(f"{package}: {message}")
             for job in plan.jobs():
                 for texture in (job.texture, job.texture2):
                     if texture is not None:
